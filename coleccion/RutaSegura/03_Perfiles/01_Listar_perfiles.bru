@@ -1,0 +1,30 @@
+meta {
+  name: Listar perfiles
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/perfiles/
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{token}}
+}
+
+script:post-response {
+  const data = res.getBody();
+  if (data && data.results && data.results.length > 0) {
+    bru.setEnvVar("perfilId", data.results[0].id);
+    bru.setVar("perfilId", data.results[0].id);
+  }
+}
+
+tests {
+  test("Listar perfiles devuelve 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().results).to.be.an("array");
+  });
+}

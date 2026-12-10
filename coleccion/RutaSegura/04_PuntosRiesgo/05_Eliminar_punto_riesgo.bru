@@ -1,0 +1,21 @@
+meta {
+  name: Eliminar punto de riesgo
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/puntos-riesgo/{{puntoId}}/
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{token}}
+}
+
+tests {
+  test("Eliminar punto de riesgo devuelve 204", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}

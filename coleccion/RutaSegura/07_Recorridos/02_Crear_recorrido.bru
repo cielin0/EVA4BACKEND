@@ -1,0 +1,42 @@
+meta {
+  name: Crear recorrido
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/recorridos/
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{token}}
+}
+
+body:json {
+  {
+    "ruta": 1,
+    "estado": "en_curso",
+    "comentario": "Recorrido iniciado desde Bruno {{sufijo}}"
+  }
+}
+
+script:pre-request {
+  bru.setVar("sufijo", Date.now());
+}
+
+script:post-response {
+  const data = res.getBody();
+  if (data && data.id) {
+    bru.setEnvVar("recorridoId", data.id);
+    bru.setVar("recorridoId", data.id);
+  }
+}
+
+tests {
+  test("Crear recorrido devuelve 201 y trae id", function () {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody()).to.have.property("id");
+  });
+}

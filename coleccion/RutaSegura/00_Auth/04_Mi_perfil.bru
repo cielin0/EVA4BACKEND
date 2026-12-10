@@ -1,0 +1,22 @@
+meta {
+  name: Mi perfil
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/perfil/me/
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{token}}
+}
+
+tests {
+  test("Mi perfil devuelve 200 con user_username", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody()).to.have.property("user_username");
+  });
+}

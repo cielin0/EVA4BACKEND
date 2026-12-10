@@ -1,0 +1,18 @@
+meta {
+  name: Obtener sector
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/sectores/{{sectorId}}/
+  body: none
+  auth: none
+}
+
+tests {
+  test("Obtener sector devuelve 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody()).to.have.property("id");
+  });
+}

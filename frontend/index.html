@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RutaSegura — Inicio</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header id="main-navbar" class="navbar"></header>
+
+  <main class="container">
+    <div id="global-alert" class="alert" role="alert" aria-live="polite" hidden></div>
+
+    <section class="hero">
+      <h1>RutaSegura</h1>
+      <p class="muted">
+        Plataforma colaborativa para consultar rutas seguras, reportar puntos de riesgo
+        y validar alertas comunitarias hacia el colegio, universidad o trabajo.
+      </p>
+      <div id="session-banner" class="alert alert-info" hidden></div>
+      <p>
+        <a id="cta-login" class="btn btn-primary" href="login.html">Iniciar sesión o registrarse</a>
+      </p>
+    </section>
+
+    <section aria-labelledby="resumen-titulo">
+      <h2 id="resumen-titulo">Resumen actual desde la API</h2>
+      <div class="grid-cards">
+        <article class="card">
+          <h3>Sectores activos</h3>
+          <p id="stat-sectores" class="stat-number">...</p>
+          <p class="muted">Zonas registradas</p>
+        </article>
+        <article class="card">
+          <h3>Puntos de riesgo</h3>
+          <p id="stat-puntos" class="stat-number">...</p>
+          <p class="muted">Reportes comunitarios</p>
+        </article>
+        <article class="card">
+          <h3>Rutas evaluadas</h3>
+          <p id="stat-rutas" class="stat-number">...</p>
+          <p class="muted">Trayectos disponibles</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { api } from "./js/api.js";
+    import { estaAutenticado, obtenerMiPerfil } from "./js/auth.js";
+    import { renderNavbar, mostrarAlerta } from "./js/ui.js";
+
+    renderNavbar("inicio");
+
+    const ctaLogin = document.getElementById("cta-login");
+    const sessionBanner = document.getElementById("session-banner");
+
+    async function cargarResumen() {
+      if (estaAutenticado()) {
+        ctaLogin.hidden = true;
+        try {
+          const perfil = await obtenerMiPerfil();
+          sessionBanner.textContent = `Sesión iniciada como ${perfil.nombre_completo} (${perfil.user_username}).`;
+          sessionBanner.hidden = false;
+        } catch (err) {
+          if (err.isNetworkError) {
+            mostrarAlerta("global-alert", err.message, "error");
+          }
+        }
+      }
+
+      try {
+        const [sectores, puntos, rutas] = await Promise.all([
+          api.get("/sectores/", { auth: false }),
+          api.get("/puntos-riesgo/", { auth: false }),
+          api.get("/rutas/", { auth: false }),
+        ]);
+        document.getElementById("stat-sectores").textContent = sectores.count ?? sectores.results?.length ?? 0;
+        document.getElementById("stat-puntos").textContent = puntos.count ?? puntos.results?.length ?? 0;
+        document.getElementById("stat-rutas").textContent = rutas.count ?? rutas.results?.length ?? 0;
+      } catch (err) {
+        document.getElementById("stat-sectores").textContent = "—";
+        document.getElementById("stat-puntos").textContent = "—";
+        document.getElementById("stat-rutas").textContent = "—";
+        mostrarAlerta(
+          "global-alert",
+          err.isNetworkError
+            ? "No se pudo conectar con el servidor"
+            : err.message,
+          "error"
+        );
+      }
+    }
+
+    cargarResumen();
+  </script>
+</body>
+</html>

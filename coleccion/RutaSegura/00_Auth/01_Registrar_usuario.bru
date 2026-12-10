@@ -1,0 +1,38 @@
+meta {
+  name: Registrar usuario
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/registro/
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "username": "{{nuevoUsername}}",
+    "password": "{{nuevaPassword}}",
+    "email": "{{nuevoUsername}}@rutasegura.cl",
+    "nombre_completo": "Vecino Prueba {{sufijo}}",
+    "telefono": "+56981234567",
+    "tipo_usuario": "estudiante",
+    "sector": 1
+  }
+}
+
+script:pre-request {
+  const sufijo = Date.now();
+  const uname = "vecino_" + sufijo;
+  bru.setVar("sufijo", sufijo);
+  bru.setVar("nuevoUsername", uname);
+  bru.setEnvVar("nuevoUsername", uname);
+}
+
+tests {
+  test("Registro de usuario devuelve 201 y el perfil creado", function () {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody()).to.have.property("id");
+  });
+}

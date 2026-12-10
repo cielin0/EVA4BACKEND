@@ -49,3 +49,27 @@ class StaffOnly(permissions.BasePermission):
         if request.method in permissions.SAFE_METHODS:
             return True
         return request.user and request.user.is_authenticated and request.user.is_staff
+
+
+class PerfilPermission(permissions.BasePermission):
+    """Permisos para PerfilViewSet:
+    - Listar y ver: cualquier usuario autenticado.
+    - Crear (POST /api/perfiles/): solo staff.
+    - Modificar o eliminar: solo el dueño del perfil o superusuario.
+    """
+
+    message = "No tienes permiso para realizar esta operación sobre este perfil."
+
+    def has_permission(self, request, view):
+        if not (request.user and request.user.is_authenticated):
+            return False
+        if request.method == "POST":
+            return bool(request.user.is_staff)
+        return True
+
+    def has_object_permission(self, request, view, obj):
+        if request.method in permissions.SAFE_METHODS:
+            return True
+        if request.user.is_superuser:
+            return True
+        return obj.user_id == request.user.id

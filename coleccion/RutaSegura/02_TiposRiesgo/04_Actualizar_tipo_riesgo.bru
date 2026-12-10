@@ -1,0 +1,28 @@
+meta {
+  name: Actualizar tipo de riesgo
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/tipos-riesgo/{{tipoId}}/
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{token}}
+}
+
+body:json {
+  {
+    "nivel_gravedad": 4
+  }
+}
+
+tests {
+  test("Actualizar tipo de riesgo devuelve 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().nivel_gravedad).to.equal(4);
+  });
+}

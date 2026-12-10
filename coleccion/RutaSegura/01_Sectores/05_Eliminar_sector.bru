@@ -1,0 +1,21 @@
+meta {
+  name: Eliminar sector
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/sectores/{{sectorId}}/
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{token}}
+}
+
+tests {
+  test("Eliminar sector devuelve 204", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}

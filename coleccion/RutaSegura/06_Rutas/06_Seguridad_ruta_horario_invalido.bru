@@ -1,0 +1,21 @@
+meta {
+  name: Seguridad de ruta horario inválido (negativo)
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/rutas/{{rutaId}}/seguridad/?horario=tarde
+  body: none
+  auth: none
+}
+
+params:query {
+  horario: tarde
+}
+
+tests {
+  test("Seguridad de ruta con horario=tarde devuelve 400", function () {
+    expect(res.getStatus()).to.equal(400);
+  });
+}

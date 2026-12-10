@@ -1,0 +1,21 @@
+meta {
+  name: Eliminar recorrido
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/recorridos/{{recorridoId}}/
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{token}}
+}
+
+tests {
+  test("Eliminar recorrido devuelve 204", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}

@@ -1,0 +1,29 @@
+meta {
+  name: Actualizar recorrido
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/recorridos/{{recorridoId}}/
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{token}}
+}
+
+body:json {
+  {
+    "estado": "cancelado",
+    "comentario": "Recorrido actualizado desde Bruno"
+  }
+}
+
+tests {
+  test("Actualizar recorrido devuelve 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().estado).to.equal("cancelado");
+  });
+}

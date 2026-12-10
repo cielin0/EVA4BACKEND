@@ -1,0 +1,44 @@
+meta {
+  name: Crear tipo de riesgo
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/tipos-riesgo/
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{token}}
+}
+
+body:json {
+  {
+    "nombre": "Tipo Riesgo Bruno {{sufijo}}",
+    "descripcion": "Riesgo creado desde Bruno",
+    "nivel_gravedad": 3,
+    "icono": "alert-circle",
+    "activo": true
+  }
+}
+
+script:pre-request {
+  bru.setVar("sufijo", Date.now());
+}
+
+script:post-response {
+  const data = res.getBody();
+  if (data && data.id) {
+    bru.setEnvVar("tipoId", data.id);
+    bru.setVar("tipoId", data.id);
+  }
+}
+
+tests {
+  test("Crear tipo de riesgo devuelve 201", function () {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody()).to.have.property("id");
+  });
+}

@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RutaSegura — Rutas</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header id="main-navbar" class="navbar"></header>
+
+  <main class="container">
+    <div class="page-header">
+      <h1>Rutas seguras</h1>
+      <button id="btn-nueva-ruta" type="button" class="btn btn-primary">Nueva ruta</button>
+    </div>
+
+    <div id="global-alert" class="alert" role="alert" aria-live="polite" hidden></div>
+
+    <div class="split-grid">
+      <section class="card">
+        <h2>Listado de rutas</h2>
+        <p id="loading-rutas" class="muted">Cargando...</p>
+        <div id="rutas-list"></div>
+      </section>
+
+      <section class="card">
+        <h2 id="ruta-form-titulo">Crear ruta</h2>
+        <div id="ruta-form-alert" class="alert" role="alert" aria-live="polite" hidden></div>
+        <form id="ruta-form" novalidate>
+          <div class="form-group">
+            <label for="r-nombre">Nombre</label>
+            <input id="r-nombre" name="nombre" type="text" required />
+            <div class="field-error" data-error-for="nombre"></div>
+          </div>
+          <div class="form-group">
+            <label for="r-descripcion">Descripción</label>
+            <textarea id="r-descripcion" name="descripcion" rows="2"></textarea>
+            <div class="field-error" data-error-for="descripcion"></div>
+          </div>
+          <div class="form-group">
+            <label for="r-origen">Origen</label>
+            <input id="r-origen" name="origen" type="text" required />
+            <div class="field-error" data-error-for="origen"></div>
+          </div>
+          <div class="form-group">
+            <label for="r-destino">Destino</label>
+            <input id="r-destino" name="destino" type="text" required />
+            <div class="field-error" data-error-for="destino"></div>
+          </div>
+          <div class="form-group">
+            <label for="r-distancia">Distancia (metros)</label>
+            <input id="r-distancia" name="distancia_metros" type="number" min="1" required />
+            <div class="field-error" data-error-for="distancia_metros"></div>
+          </div>
+          <div class="form-group">
+            <label for="r-duracion">Duración (minutos)</label>
+            <input id="r-duracion" name="duracion_min" type="number" min="1" required />
+            <div class="field-error" data-error-for="duracion_min"></div>
+          </div>
+          <div class="form-group">
+            <label for="r-sector">Sector</label>
+            <select id="r-sector" name="sector" required>
+              <option value="">Selecciona un sector...</option>
+            </select>
+            <div class="field-error" data-error-for="sector"></div>
+          </div>
+          <div class="form-group">
+            <label for="r-puntos">Puntos de riesgo asociados (Ctrl + clic para varios)</label>
+            <select id="r-puntos" name="puntos_riesgo" multiple></select>
+            <div class="field-error" data-error-for="puntos_riesgo"></div>
+          </div>
+          <div class="form-group">
+            <label>
+              <input id="r-activa" name="activa" type="checkbox" checked style="width:auto;" />
+              Ruta activa
+            </label>
+          </div>
+          <div class="actions-row">
+            <button id="btn-guardar-ruta" type="submit" class="btn btn-primary">Guardar ruta</button>
+            <button id="btn-cancelar-ruta" type="button" class="btn btn-secondary" hidden>Cancelar</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <section id="seguridad-panel" class="card" style="margin-top: 1.5rem;" hidden>
+      <h2>Evaluación de seguridad</h2>
+      <div id="seguridad-alert" class="alert" role="alert" aria-live="polite" hidden></div>
+      <div id="seguridad-resultado"></div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { api } from "./js/api.js";
+    import {
+      calcularCambios,
+      escapeHtml,
+      limpiarErroresFormulario,
+      manejarErrorApi,
+      mostrarAlerta,
+      ocultarAlerta,
+      renderNavbar,
+      setCargando,
+    } from "./js/ui.js";
+
+    renderNavbar("rutas");
+
+    let editingRuta = null;
+    const form = document.getElementById("ruta-form");
+    const btnCancelar = document.getElementById("btn-cancelar-ruta");
+
+    async function cargarOpciones() {
+      try {
+        const [sectoresRes, puntosRes] = await Promise.all([
+          api.get("/sectores/?activo=true", { auth: false }),
+          api.get("/puntos-riesgo/", { auth: false }),
+        ]);
+        const sectores = sectoresRes.results ?? sectoresRes;
+        const puntos = puntosRes.results ?? puntosRes;
+
+        const secSel = document.getElementById("r-sector");
+        for (const s of sectores) {
+          const opt = document.createElement("option");
+          opt.value = s.id;
+          opt.textContent = `${s.nombre} (${s.comuna})`;
+          secSel.appendChild(opt);
+        }
+
+        const punSel = document.getElementById("r-puntos");
+        for (const p of puntos) {
+          const opt = document.createElement("option");
+          opt.value = p.id;
+          opt.textContent = `${p.titulo} [${p.estado}]`;
+          punSel.appendChild(opt);
+        }
+      } catch (err) {
+        manejarErrorApi(err, "global-alert");
+      }
+    }
+
+    async function cargarRutas() {
+      const listEl = document.getElementById("rutas-list");
+      const loadingEl = document.getElementById("loading-rutas");
+      loadingEl.hidden = false;
+      listEl.innerHTML = "";
+      ocultarAlerta("global-alert");
+
+      try {
+        const data = await api.get("/rutas/", { auth: false });
+        const rutas = data.results ?? data;
+        if (rutas.length === 0) {
+          listEl.innerHTML = `<p class="muted">No hay rutas registradas.</p>`;
+          return;
+        }
+
+        for (const r of rutas) {
+          const card = document.createElement("article");
+          card.className = "card";
+          card.style.marginBottom = "0.75rem";
+          card.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong>${escapeHtml(r.nombre)}</strong>
+              <span class="badge ${r.activa ? "badge-segura" : "badge-cancelado"}">${r.activa ? "Activa" : "Inactiva"}</span>
+            </div>
+            <p class="muted" style="margin:0.35rem 0;">
+              ${escapeHtml(r.origen)} → ${escapeHtml(r.destino)} · ${r.distancia_metros} m · ${r.duracion_min} min · Sector: ${escapeHtml(r.sector_nombre)}
+            </p>
+            <div class="actions-row" style="align-items:center;">
+              <select class="sel-horario" aria-label="Horario para evaluar seguridad" style="width:auto; padding:0.35rem;">
+                <option value="dia">Día</option>
+                <option value="noche" selected>Noche</option>
+              </select>
+              <button type="button" class="btn btn-primary btn-sm btn-seguridad">Ver seguridad</button>
+              <button type="button" class="btn btn-secondary btn-sm btn-editar">Editar</button>
+              <button type="button" class="btn btn-danger btn-sm btn-eliminar">Eliminar</button>
+            </div>
+          `;
+          card.querySelector(".btn-seguridad").addEventListener("click", () => {
+            const horario = card.querySelector(".sel-horario").value;
+            verSeguridad(r.id, horario);
+          });
+          card.querySelector(".btn-editar").addEventListener("click", () => cargarEnFormulario(r));
+          card.querySelector(".btn-eliminar").addEventListener("click", () => eliminarRuta(r.id));
+          listEl.appendChild(card);
+        }
+      } catch (err) {
+        manejarErrorApi(err, "global-alert");
+      } finally {
+        loadingEl.hidden = true;
+      }
+    }
+
+    async function verSeguridad(rutaId, horario) {
+      const panel = document.getElementById("seguridad-panel");
+      const resEl = document.getElementById("seguridad-resultado");
+      panel.hidden = false;
+      ocultarAlerta("seguridad-alert");
+      resEl.innerHTML = `<p class="muted">Cargando...</p>`;
+
+      try {
+        const data = await api.get(`/rutas/${rutaId}/seguridad/?horario=${horario}`, { auth: false });
+        const puntosHtml = data.puntos.length
+          ? `<ul>${data.puntos
+              .map(
+                (pt) =>
+                  `<li><strong>${escapeHtml(pt.titulo)}</strong> — ${escapeHtml(pt.tipo)} (gravedad ${pt.nivel_gravedad})</li>`
+              )
+              .join("")}</ul>`
+          : `<p class="muted">Sin puntos de riesgo confirmados aplicables para este horario.</p>`;
+
+        resEl.innerHTML = `
+          <p><strong>${escapeHtml(data.ruta_nombre)}</strong> (horario: ${escapeHtml(data.horario)})</p>
+          <p>
+            Puntaje: <strong style="font-size:1.3rem;">${data.puntaje}/100</strong>
+            <span class="badge badge-${escapeHtml(data.clasificacion)}">${escapeHtml(data.clasificacion)}</span>
+          </p>
+          <p>Puntos aplicados: <strong>${data.cantidad_puntos_aplicados}</strong></p>
+          ${puntosHtml}
+        `;
+      } catch (err) {
+        resEl.innerHTML = "";
+        manejarErrorApi(err, "seguridad-alert");
+      }
+    }
+
+    function cargarEnFormulario(r) {
+      editingRuta = r;
+      document.getElementById("ruta-form-titulo").textContent = `Editar ruta #${r.id}`;
+      form.nombre.value = r.nombre;
+      form.descripcion.value = r.descripcion || "";
+      form.origen.value = r.origen;
+      form.destino.value = r.destino;
+      form.distancia_metros.value = r.distancia_metros;
+      form.duracion_min.value = r.duracion_min;
+      form.sector.value = r.sector;
+      form.activa.checked = Boolean(r.activa);
+      const seleccionados = new Set((r.puntos_riesgo || []).map(Number));
+      for (const opt of form.puntos_riesgo.options) {
+        opt.selected = seleccionados.has(Number(opt.value));
+      }
+      btnCancelar.hidden = false;
+      ocultarAlerta("ruta-form-alert");
+      limpiarErroresFormulario(form);
+    }
+
+    function resetFormulario() {
+      editingRuta = null;
+      document.getElementById("ruta-form-titulo").textContent = "Crear ruta";
+      form.reset();
+      form.activa.checked = true;
+      btnCancelar.hidden = true;
+      ocultarAlerta("ruta-form-alert");
+      limpiarErroresFormulario(form);
+    }
+
+    async function eliminarRuta(id) {
+      if (!confirm("¿Seguro que deseas eliminar esta ruta?")) return;
+      try {
+        await api.delete(`/rutas/${id}/`);
+        mostrarAlerta("global-alert", "Ruta eliminada correctamente.", "success");
+        cargarRutas();
+      } catch (err) {
+        manejarErrorApi(err, "global-alert");
+      }
+    }
+
+    document.getElementById("btn-nueva-ruta").addEventListener("click", resetFormulario);
+    btnCancelar.addEventListener("click", resetFormulario);
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      ocultarAlerta("ruta-form-alert");
+      limpiarErroresFormulario(form);
+      const btn = document.getElementById("btn-guardar-ruta");
+
+      const datos = {
+        nombre: form.nombre.value.trim(),
+        descripcion: form.descripcion.value.trim(),
+        origen: form.origen.value.trim(),
+        destino: form.destino.value.trim(),
+        distancia_metros: Number(form.distancia_metros.value),
+        duracion_min: Number(form.duracion_min.value),
+        sector: form.sector.value ? Number(form.sector.value) : "",
+        activa: form.activa.checked,
+        puntos_riesgo: Array.from(form.puntos_riesgo.selectedOptions).map((o) => Number(o.value)),
+      };
+
+      setCargando(btn, true, "Guardar ruta", "Guardando...");
+      try {
+        if (editingRuta) {
+          const cambios = calcularCambios(editingRuta, datos);
+          if (Object.keys(cambios).length === 0) {
+            mostrarAlerta("ruta-form-alert", "No hay cambios para guardar.", "info");
+            return;
+          }
+          await api.patch(`/rutas/${editingRuta.id}/`, cambios);
+          mostrarAlerta("ruta-form-alert", "Ruta actualizada correctamente.", "success");
+        } else {
+          await api.post("/rutas/", datos);
+          mostrarAlerta("ruta-form-alert", "Ruta creada correctamente.", "success");
+        }
+        resetFormulario();
+        cargarRutas();
+      } catch (err) {
+        manejarErrorApi(err, "ruta-form-alert", form);
+      } finally {
+        setCargando(btn, false, "Guardar ruta");
+      }
+    });
+
+    async function init() {
+      await cargarOpciones();
+      await cargarRutas();
+    }
+
+    init();
+  </script>
+</body>
+</html>

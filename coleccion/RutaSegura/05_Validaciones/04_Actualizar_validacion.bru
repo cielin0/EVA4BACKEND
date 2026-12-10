@@ -1,0 +1,28 @@
+meta {
+  name: Actualizar validación
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/validaciones/{{validacionId}}/
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{tokenNuevo}}
+}
+
+body:json {
+  {
+    "comentario": "Comentario actualizado desde Bruno"
+  }
+}
+
+tests {
+  test("Actualizar validación devuelve 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().comentario).to.equal("Comentario actualizado desde Bruno");
+  });
+}

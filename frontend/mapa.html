@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RutaSegura — Mapa interactivo</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  />
+</head>
+<body>
+  <header id="main-navbar" class="navbar"></header>
+
+  <main class="container">
+    <div class="page-header">
+      <h1>Mapa de puntos de riesgo y rutas</h1>
+    </div>
+
+    <div id="global-alert" class="alert" role="alert" aria-live="polite" hidden></div>
+
+    <!-- Controles: sector, filtros de puntos y evaluador de ruta -->
+    <section class="card" aria-label="Controles del mapa">
+      <div class="filters-bar">
+        <div class="form-group">
+          <label for="m-sector">Centrar en sector</label>
+          <select id="m-sector">
+            <option value="">Todos los sectores</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="m-estado">Estado</label>
+          <select id="m-estado">
+            <option value="">Todos</option>
+            <option value="confirmado">Confirmado</option>
+            <option value="pendiente">Pendiente</option>
+            <option value="resuelto">Resuelto</option>
+            <option value="descartado">Descartado</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="m-tipo">Tipo de riesgo</label>
+          <select id="m-tipo">
+            <option value="">Todos</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="m-horario">Horario crítico</label>
+          <select id="m-horario">
+            <option value="">Todos</option>
+            <option value="dia">Día</option>
+            <option value="noche">Noche</option>
+            <option value="todo_el_dia">Todo el día</option>
+          </select>
+        </div>
+      </div>
+
+      <hr style="margin: 0.75rem 0; border: none; border-top: 1px solid var(--border);" />
+
+      <div class="filters-bar">
+        <div class="form-group">
+          <label for="m-ruta">Resaltar ruta</label>
+          <select id="m-ruta">
+            <option value="">Ninguna ruta seleccionada</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="m-ruta-horario">Horario de evaluación</label>
+          <select id="m-ruta-horario">
+            <option value="dia">Día</option>
+            <option value="noche" selected>Noche</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <button id="btn-eval-ruta" type="button" class="btn btn-primary">Evaluar ruta</button>
+        </div>
+      </div>
+      <div id="ruta-seguridad-info" class="alert alert-info" hidden></div>
+    </section>
+
+    <div class="split-grid" style="margin-top: 1.5rem;">
+      <!-- Mapa -->
+      <section class="card" aria-label="Mapa interactivo">
+        <p id="loading-mapa" class="muted">Cargando...</p>
+        <p id="empty-mapa" class="muted" hidden>Aún no hay reportes en este sector.</p>
+        <div id="map" role="region" aria-label="Mapa de puntos de riesgo"></div>
+        <div class="legend" aria-label="Leyenda de colores">
+          <span class="legend-item"><span class="legend-dot" style="background:#dc2626;"></span>Confirmado</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#f59e0b;"></span>Pendiente</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#16a34a;"></span>Resuelto</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#64748b;"></span>Descartado</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#2563eb; border:2px solid #1e3a8a;"></span>Punto en ruta seleccionada</span>
+        </div>
+        <p class="muted" style="margin-top:0.5rem; font-size:0.875rem;">
+          Haz clic en cualquier lugar del mapa para rellenar las coordenadas de un nuevo reporte.
+        </p>
+      </section>
+
+      <!-- Formulario de nuevo punto al hacer clic -->
+      <section id="nuevo-punto-card" class="card" aria-labelledby="map-form-titulo">
+        <h2 id="map-form-titulo">Reportar punto desde el mapa</h2>
+        <div id="map-form-alert" class="alert" role="alert" aria-live="polite" hidden></div>
+        <form id="map-punto-form" novalidate>
+          <div class="form-group">
+            <label for="mp-titulo">Título</label>
+            <input id="mp-titulo" name="titulo" type="text" required />
+            <div class="field-error" data-error-for="titulo"></div>
+          </div>
+          <div class="form-group">
+            <label for="mp-desc">Descripción</label>
+            <textarea id="mp-desc" name="descripcion" rows="2" required></textarea>
+            <div class="field-error" data-error-for="descripcion"></div>
+          </div>
+          <div class="form-group">
+            <label for="mp-tipo">Tipo de riesgo</label>
+            <select id="mp-tipo" name="tipo" required>
+              <option value="">Selecciona un tipo...</option>
+            </select>
+            <div class="field-error" data-error-for="tipo"></div>
+          </div>
+          <div class="form-group">
+            <label for="mp-sector">Sector</label>
+            <select id="mp-sector" name="sector" required>
+              <option value="">Selecciona un sector...</option>
+            </select>
+            <div class="field-error" data-error-for="sector"></div>
+          </div>
+          <div class="form-group">
+            <label for="mp-horario">Horario crítico</label>
+            <select id="mp-horario" name="horario_critico" required>
+              <option value="dia">Día</option>
+              <option value="noche">Noche</option>
+              <option value="todo_el_dia">Todo el día</option>
+            </select>
+            <div class="field-error" data-error-for="horario_critico"></div>
+          </div>
+          <div class="form-group">
+            <label for="mp-lat">Latitud</label>
+            <input id="mp-lat" name="latitud" type="number" step="0.000001" required />
+            <div class="field-error" data-error-for="latitud"></div>
+          </div>
+          <div class="form-group">
+            <label for="mp-lon">Longitud</label>
+            <input id="mp-lon" name="longitud" type="number" step="0.000001" required />
+            <div class="field-error" data-error-for="longitud"></div>
+          </div>
+          <button id="btn-crear-desde-mapa" type="submit" class="btn btn-primary">Crear punto de riesgo</button>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script type="module">
+    import { api } from "./js/api.js";
+    import {
+      cargarTodasLasPaginas,
+      escapeHtml,
+      limpiarErroresFormulario,
+      manejarErrorApi,
+      mostrarAlerta,
+      ocultarAlerta,
+      renderNavbar,
+      setCargando,
+    } from "./js/ui.js";
+
+    renderNavbar("mapa");
+
+    const COLORES_ESTADO = {
+      confirmado: "#dc2626",
+      pendiente: "#f59e0b",
+      resuelto: "#16a34a",
+      descartado: "#64748b",
+    };
+
+    const map = L.map("map").setView([-39.8142, -73.2459], 13);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "&copy; OpenStreetMap contributors",
+    }).addTo(map);
+
+    const markersLayer = L.layerGroup().addTo(map);
+    let clickMarker = null;
+
+    let sectoresMap = new Map();
+    let tiposMap = new Map();
+    let rutasMap = new Map();
+    let todosLosPuntos = [];
+    let puntosRutaResaltada = new Set();
+
+    const selSector = document.getElementById("m-sector");
+    const selEstado = document.getElementById("m-estado");
+    const selTipo = document.getElementById("m-tipo");
+    const selHorario = document.getElementById("m-horario");
+    const selRuta = document.getElementById("m-ruta");
+    const form = document.getElementById("map-punto-form");
+
+    function dibujarMarcadores() {
+      markersLayer.clearLayers();
+      const sectorFiltro = selSector.value ? Number(selSector.value) : null;
+      const estadoFiltro = selEstado.value;
+      const tipoFiltro = selTipo.value ? Number(selTipo.value) : null;
+      const horarioFiltro = selHorario.value;
+
+      const filtrados = todosLosPuntos.filter((p) => {
+        if (sectorFiltro && p.sector !== sectorFiltro) return false;
+        if (estadoFiltro && p.estado !== estadoFiltro) return false;
+        if (tipoFiltro && p.tipo !== tipoFiltro) return false;
+        if (horarioFiltro && p.horario_critico !== horarioFiltro) return false;
+        return true;
+      });
+
+      const emptyMsg = document.getElementById("empty-mapa");
+      emptyMsg.hidden = filtrados.length > 0;
+
+      for (const p of filtrados) {
+        const enRuta = puntosRutaResaltada.has(p.id);
+        const color = COLORES_ESTADO[p.estado] || "#64748b";
+        const tipoObj = tiposMap.get(p.tipo);
+        const gravedad = tipoObj ? tipoObj.nivel_gravedad : "—";
+
+        const marker = L.circleMarker([Number(p.latitud), Number(p.longitud)], {
+          radius: enRuta ? 11 : 8,
+          color: enRuta ? "#1d4ed8" : "#ffffff",
+          weight: enRuta ? 3 : 2,
+          fillColor: color,
+          fillOpacity: 0.9,
+        });
+
+        marker.bindPopup(`
+          <strong>${escapeHtml(p.titulo)}</strong><br/>
+          Tipo: ${escapeHtml(p.tipo_nombre)} (gravedad ${gravedad})<br/>
+          Horario crítico: ${escapeHtml(p.horario_critico)}<br/>
+          Estado: <strong>${escapeHtml(p.estado)}</strong>
+        `);
+        marker.addTo(markersLayer);
+      }
+    }
+
+    async function cargarDatosMapa() {
+      const loadingEl = document.getElementById("loading-mapa");
+      loadingEl.hidden = false;
+      ocultarAlerta("global-alert");
+
+      try {
+        const [sectores, tipos, rutas, puntos] = await Promise.all([
+          cargarTodasLasPaginas("/sectores/?activo=true"),
+          cargarTodasLasPaginas("/tipos-riesgo/?activo=true"),
+          cargarTodasLasPaginas("/rutas/"),
+          cargarTodasLasPaginas("/puntos-riesgo/"),
+        ]);
+
+        sectoresMap = new Map(sectores.map((s) => [s.id, s]));
+        tiposMap = new Map(tipos.map((t) => [t.id, t]));
+        rutasMap = new Map(rutas.map((r) => [r.id, r]));
+        todosLosPuntos = puntos;
+
+        selSector.innerHTML = `<option value="">Todos los sectores</option>`;
+        form.sector.innerHTML = `<option value="">Selecciona un sector...</option>`;
+        for (const s of sectores) {
+          for (const target of [selSector, form.sector]) {
+            const opt = document.createElement("option");
+            opt.value = s.id;
+            opt.textContent = `${s.nombre} (${s.comuna})`;
+            target.appendChild(opt);
+          }
+        }
+
+        selTipo.innerHTML = `<option value="">Todos</option>`;
+        form.tipo.innerHTML = `<option value="">Selecciona un tipo...</option>`;
+        for (const t of tipos) {
+          for (const target of [selTipo, form.tipo]) {
+            const opt = document.createElement("option");
+            opt.value = t.id;
+            opt.textContent = `${t.nombre} (gravedad ${t.nivel_gravedad})`;
+            target.appendChild(opt);
+          }
+        }
+
+        selRuta.innerHTML = `<option value="">Ninguna ruta seleccionada</option>`;
+        for (const r of rutas) {
+          const opt = document.createElement("option");
+          opt.value = r.id;
+          opt.textContent = r.nombre;
+          selRuta.appendChild(opt);
+        }
+
+        dibujarMarcadores();
+      } catch (err) {
+        manejarErrorApi(err, "global-alert");
+      } finally {
+        loadingEl.hidden = true;
+      }
+    }
+
+    selSector.addEventListener("change", () => {
+      const sector = sectoresMap.get(Number(selSector.value));
+      if (sector) {
+        map.setView([Number(sector.latitud_centro), Number(sector.longitud_centro)], 15);
+        form.sector.value = sector.id;
+      }
+      dibujarMarcadores();
+    });
+
+    for (const filtro of [selEstado, selTipo, selHorario]) {
+      filtro.addEventListener("change", dibujarMarcadores);
+    }
+
+    document.getElementById("btn-eval-ruta").addEventListener("click", async () => {
+      const rutaId = Number(selRuta.value);
+      const infoEl = document.getElementById("ruta-seguridad-info");
+      if (!rutaId) {
+        puntosRutaResaltada = new Set();
+        infoEl.hidden = true;
+        dibujarMarcadores();
+        return;
+      }
+      const horario = document.getElementById("m-ruta-horario").value;
+      try {
+        const data = await api.get(`/rutas/${rutaId}/seguridad/?horario=${horario}`, { auth: false });
+        const rutaObj = rutasMap.get(rutaId);
+        puntosRutaResaltada = new Set(rutaObj?.puntos_riesgo || []);
+        infoEl.className = `alert alert-${data.clasificacion === "segura" ? "success" : data.clasificacion === "precaucion" ? "info" : "error"}`;
+        infoEl.innerHTML = `<strong>${escapeHtml(data.ruta_nombre)}</strong> (${escapeHtml(data.horario)}): Puntaje <strong>${data.puntaje}/100</strong> — <strong>${escapeHtml(data.clasificacion)}</strong> (${data.cantidad_puntos_aplicados} puntos aplicados).`;
+        infoEl.hidden = false;
+        dibujarMarcadores();
+      } catch (err) {
+        manejarErrorApi(err, "global-alert");
+      }
+    });
+
+    map.on("click", (ev) => {
+      const lat = ev.latlng.lat.toFixed(6);
+      const lon = ev.latlng.lng.toFixed(6);
+      form.latitud.value = lat;
+      form.longitud.value = lon;
+      if (clickMarker) map.removeLayer(clickMarker);
+      clickMarker = L.marker([Number(lat), Number(lon)]).addTo(map);
+      clickMarker.bindPopup(`Nuevo reporte: ${lat}, ${lon}`).openPopup();
+      document.getElementById("nuevo-punto-card").scrollIntoView({ behavior: "smooth" });
+    });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      ocultarAlerta("map-form-alert");
+      limpiarErroresFormulario(form);
+      const btn = document.getElementById("btn-crear-desde-mapa");
+
+      const payload = {
+        titulo: form.titulo.value.trim(),
+        descripcion: form.descripcion.value.trim(),
+        tipo: form.tipo.value ? Number(form.tipo.value) : "",
+        sector: form.sector.value ? Number(form.sector.value) : "",
+        horario_critico: form.horario_critico.value,
+        latitud: form.latitud.value,
+        longitud: form.longitud.value,
+      };
+
+      setCargando(btn, true, "Crear punto de riesgo", "Guardando...");
+      try {
+        await api.post("/puntos-riesgo/", payload);
+        form.reset();
+        if (clickMarker) {
+          map.removeLayer(clickMarker);
+          clickMarker = null;
+        }
+        mostrarAlerta("map-form-alert", "Punto reportado y agregado al mapa.", "success");
+        await cargarDatosMapa();
+      } catch (err) {
+        manejarErrorApi(err, "map-form-alert", form);
+      } finally {
+        setCargando(btn, false, "Crear punto de riesgo");
+      }
+    });
+
+    cargarDatosMapa();
+  </script>
+</body>
+</html>

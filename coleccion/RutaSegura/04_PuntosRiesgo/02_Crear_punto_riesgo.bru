@@ -1,0 +1,46 @@
+meta {
+  name: Crear punto de riesgo
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/puntos-riesgo/
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{token}}
+}
+
+body:json {
+  {
+    "titulo": "Punto Bruno {{sufijo}}",
+    "descripcion": "Luminaria apagada reportada desde Bruno",
+    "latitud": "-39.815200",
+    "longitud": "-73.246100",
+    "horario_critico": "noche",
+    "tipo": 1,
+    "sector": 1
+  }
+}
+
+script:pre-request {
+  bru.setVar("sufijo", Date.now());
+}
+
+script:post-response {
+  const data = res.getBody();
+  if (data && data.id) {
+    bru.setEnvVar("puntoId", data.id);
+    bru.setVar("puntoId", data.id);
+  }
+}
+
+tests {
+  test("Crear punto de riesgo devuelve 201 y trae id", function () {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody()).to.have.property("id");
+  });
+}

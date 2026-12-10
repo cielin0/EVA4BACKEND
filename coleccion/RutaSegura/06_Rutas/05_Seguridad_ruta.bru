@@ -1,0 +1,24 @@
+meta {
+  name: Seguridad de ruta
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/rutas/{{rutaId}}/seguridad/?horario=noche
+  body: none
+  auth: none
+}
+
+params:query {
+  horario: noche
+}
+
+tests {
+  test("Seguridad de ruta (noche) devuelve 200 y campos de puntaje", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody()).to.have.property("puntaje");
+    expect(res.getBody()).to.have.property("clasificacion");
+    expect(res.getBody()).to.have.property("cantidad_puntos_aplicados");
+  });
+}

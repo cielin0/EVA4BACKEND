@@ -1,0 +1,45 @@
+meta {
+  name: Crear sector
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/sectores/
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{token}}
+}
+
+body:json {
+  {
+    "nombre": "Sector Bruno {{sufijo}}",
+    "comuna": "Valdivia",
+    "descripcion": "Sector creado desde Bruno",
+    "latitud_centro": "-39.814200",
+    "longitud_centro": "-73.245900",
+    "activo": true
+  }
+}
+
+script:pre-request {
+  bru.setVar("sufijo", Date.now());
+}
+
+script:post-response {
+  const data = res.getBody();
+  if (data && data.id) {
+    bru.setEnvVar("sectorId", data.id);
+    bru.setVar("sectorId", data.id);
+  }
+}
+
+tests {
+  test("Crear sector devuelve 201 y trae id", function () {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody()).to.have.property("id");
+  });
+}

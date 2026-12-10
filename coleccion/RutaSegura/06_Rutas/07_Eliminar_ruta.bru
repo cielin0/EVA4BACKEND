@@ -1,0 +1,21 @@
+meta {
+  name: Eliminar ruta
+  type: http
+  seq: 7
+}
+
+delete {
+  url: {{baseUrl}}/rutas/{{rutaId}}/
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{token}}
+}
+
+tests {
+  test("Eliminar ruta devuelve 204", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}

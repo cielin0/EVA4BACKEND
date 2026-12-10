@@ -1,24 +1,24 @@
 # c:\proyecto-ruta-segura\backend\seguridad\serializers.py
-"""Serializers for la app seguridad.
+"""Serializers para la app seguridad.
 Todos los mensajes de error están en español y son claros.
 """
 
 from django.contrib.auth import get_user_model
 from django.db import transaction
-from django.core.exceptions import ValidationError
 from rest_framework import serializers
 
 from .models import (
-    Sector,
     Perfil,
-    TipoRiesgo,
     PuntoRiesgo,
-    Validacion,
-    Ruta,
     Recorrido,
+    Ruta,
+    Sector,
+    TipoRiesgo,
+    Validacion,
 )
 
 User = get_user_model()
+
 
 # ----------------------------------------------------------------------
 # SectorSerializer
@@ -51,16 +51,19 @@ class SectorSerializer(serializers.ModelSerializer):
             )
         return value
 
+
 # ----------------------------------------------------------------------
 # PerfilSerializer
 # ----------------------------------------------------------------------
 class PerfilSerializer(serializers.ModelSerializer):
-    # campos write_only para crear el usuario
+    # Campos write_only para crear el usuario en el registro
     username = serializers.CharField(write_only=True, required=True)
-    password = serializers.CharField(write_only=True, required=True, style={"input_type": "password"})
-    email = serializers.EmailField(write_only=True, required=True)
+    password = serializers.CharField(
+        write_only=True, required=True, style={"input_type": "password"}
+    )
+    email = serializers.EmailField(write_only=True, required=False, allow_blank=True)
 
-    # campos extra read_only para legibilidad
+    # Campos extra read_only para legibilidad
     user_username = serializers.CharField(source="user.username", read_only=True)
     user_email = serializers.EmailField(source="user.email", read_only=True)
 
@@ -80,26 +83,51 @@ class PerfilSerializer(serializers.ModelSerializer):
             "sector",
             "fecha_registro",
         )
-        read_only_fields = ("id", "user", "fecha_registro", "user_username", "user_email")
+        read_only_fields = (
+            "id",
+            "user",
+            "fecha_registro",
+            "user_username",
+            "user_email",
+        )
+
+    def get_fields(self):
+        fields = super().get_fields()
+        if self.instance is not None:
+            for key in ("username", "password", "email"):
+                if key in fields:
+                    fields[key].required = False
+        return fields
 
     def validate_username(self, value):
-        if User.objects.filter(username=value).exists():
+        if self.instance is None and User.objects.filter(username=value).exists():
             raise serializers.ValidationError("El nombre de usuario ya está en uso.")
         return value
 
     def validate_password(self, value):
-        if len(value) < 8:
-            raise serializers.ValidationError("La contraseña debe tener al menos 8 caracteres.")
+        if self.instance is None and len(value) < 8:
+            raise serializers.ValidationError(
+                "La contraseña debe tener al menos 8 caracteres."
+            )
         return value
 
     def create(self, validated_data):
         username = validated_data.pop("username")
         password = validated_data.pop("password")
-        email = validated_data.pop("email")
+        email = validated_data.pop("email", "")
         with transaction.atomic():
-            user = User.objects.create_user(username=username, email=email, password=password)
+            user = User.objects.create_user(
+                username=username, email=email, password=password
+            )
             perfil = Perfil.objects.create(user=user, **validated_data)
         return perfil
+
+    def update(self, instance, validated_data):
+        validated_data.pop("username", None)
+        validated_data.pop("password", None)
+        validated_data.pop("email", None)
+        return super().update(instance, validated_data)
+
 
 # ----------------------------------------------------------------------
 # TipoRiesgoSerializer
@@ -117,14 +145,16 @@ class TipoRiesgoSerializer(serializers.ModelSerializer):
         )
         read_only_fields = ("id",)
 
+
 # ----------------------------------------------------------------------
 # PuntoRiesgoSerializer
 # ----------------------------------------------------------------------
 class PuntoRiesgoSerializer(serializers.ModelSerializer):
-    # campos extra legibles
     tipo_nombre = serializers.CharField(source="tipo.nombre", read_only=True)
     sector_nombre = serializers.CharField(source="sector.nombre", read_only=True)
-    reportado_por_nombre = serializers.CharField(source="reportado_por.nombre_completo", read_only=True)
+    reportado_por_nombre = serializers.CharField(
+        source="reportado_por.nombre_completo", read_only=True
+    )
 
     class Meta:
         model = PuntoRiesgo
@@ -144,7 +174,7 @@ class PuntoRiesgoSerializer(serializers.ModelSerializer):
             "sector_nombre",
             "reportado_por_nombre",
         )
-        read_only_fields = ("id", "fecha_reporte", "estado")
+        read_only_fields = ("id", "fecha_reporte", "reportado_por")
 
     def validate_latitud(self, value):
         if not -90 <= value <= 90:
@@ -161,27 +191,47 @@ class PuntoRiesgoSerializer(serializers.ModelSerializer):
         return value
 
     def validate(self, attrs):
-        # En creación, siempre forzamos estado pendiente
         if self.instance is None:
+            # Al crear siempre queda en estado pendiente
             attrs["estado"] = PuntoRiesgo.Estado.PENDIENTE
-        else:
-            # En actualización, impedir pasar de RESUELTO a PENDIENTE
+            return attrs
+
+        if "estado" in attrs:
+            nuevo_estado = attrs["estado"]
+            # Un punto en resuelto nunca puede volver a pendiente (ni staff)
             if (
                 self.instance.estado == PuntoRiesgo.Estado.RESUELTO
-                and attrs.get("estado") == PuntoRiesgo.Estado.PENDIENTE
+                and nuevo_estado == PuntoRiesgo.Estado.PENDIENTE
             ):
                 raise serializers.ValidationError(
                     {"estado": "No se puede cambiar de 'resuelto' a 'pendiente'."}
                 )
+
+            request = self.context.get("request")
+            es_staff = bool(request and request.user and request.user.is_staff)
+            if not es_staff and nuevo_estado != self.instance.estado:
+                if nuevo_estado not in (
+                    PuntoRiesgo.Estado.RESUELTO,
+                    PuntoRiesgo.Estado.DESCARTADO,
+                ):
+                    raise serializers.ValidationError(
+                        {
+                            "estado": (
+                                "Solo puedes cambiar el estado a 'resuelto' o 'descartado'."
+                            )
+                        }
+                    )
         return attrs
+
 
 # ----------------------------------------------------------------------
 # ValidacionSerializer
 # ----------------------------------------------------------------------
 class ValidacionSerializer(serializers.ModelSerializer):
-    # campos extra legibles
     punto_titulo = serializers.CharField(source="punto.titulo", read_only=True)
-    perfil_nombre = serializers.CharField(source="perfil.nombre_completo", read_only=True)
+    perfil_nombre = serializers.CharField(
+        source="perfil.nombre_completo", read_only=True
+    )
 
     class Meta:
         model = Validacion
@@ -195,26 +245,41 @@ class ValidacionSerializer(serializers.ModelSerializer):
             "punto_titulo",
             "perfil_nombre",
         )
-        read_only_fields = ("id", "fecha", "punto_titulo", "perfil_nombre")
+        read_only_fields = ("id", "fecha", "perfil", "punto_titulo", "perfil_nombre")
+
+    def get_fields(self):
+        fields = super().get_fields()
+        if self.instance is not None and "punto" in fields:
+            fields["punto"].read_only = True
+        return fields
 
     def validate(self, attrs):
+        if self.instance is not None:
+            # En edición, 'punto' es read_only y no se revalidan reglas de creación
+            return attrs
+
         request = self.context.get("request")
         if not request or not request.user.is_authenticated:
             raise serializers.ValidationError("Debe estar autenticado para validar.")
-        perfil_actual = request.user.perfil
+        perfil_actual = getattr(request.user, "perfil", None)
+        if not perfil_actual:
+            raise serializers.ValidationError(
+                "El usuario autenticado no tiene perfil asociado."
+            )
+
         punto = attrs.get("punto")
-        # No validar su propio reporte
         if punto.reportado_por == perfil_actual:
             raise serializers.ValidationError(
                 "No puedes validar tu propio punto de riesgo."
             )
-        # No validar dos veces el mismo punto
         if Validacion.objects.filter(punto=punto, perfil=perfil_actual).exists():
             raise serializers.ValidationError(
                 "Ya has validado este punto de riesgo anteriormente."
             )
-        # No validar puntos resueltos o descartados
-        if punto.estado in [PuntoRiesgo.Estado.RESUELTO, PuntoRiesgo.Estado.DESCARTADO]:
+        if punto.estado in (
+            PuntoRiesgo.Estado.RESUELTO,
+            PuntoRiesgo.Estado.DESCARTADO,
+        ):
             raise serializers.ValidationError(
                 "No se pueden validar puntos cuyo estado sea 'resuelto' o 'descartado'."
             )
@@ -222,11 +287,10 @@ class ValidacionSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         request = self.context.get("request")
-        perfil_actual = request.user.perfil
-        validated_data["perfil"] = perfil_actual
+        if "perfil" not in validated_data and request and request.user.is_authenticated:
+            validated_data["perfil"] = request.user.perfil
         with transaction.atomic():
             validacion = Validacion.objects.create(**validated_data)
-            # Verificar si el punto debe pasar a estado 'confirmado'
             punto = validacion.punto
             if (
                 punto.estado == PuntoRiesgo.Estado.PENDIENTE
@@ -236,13 +300,15 @@ class ValidacionSerializer(serializers.ModelSerializer):
                 punto.save()
         return validacion
 
+
 # ----------------------------------------------------------------------
-# RutaSerializer
+# RutaSerializer y serializers de respuesta de seguridad
 # ----------------------------------------------------------------------
 class RutaSerializer(serializers.ModelSerializer):
-    # campos extra legibles
     sector_nombre = serializers.CharField(source="sector.nombre", read_only=True)
-    creada_por_nombre = serializers.CharField(source="creada_por.nombre_completo", read_only=True)
+    creada_por_nombre = serializers.CharField(
+        source="creada_por.nombre_completo", read_only=True
+    )
 
     class Meta:
         model = Ruta
@@ -258,10 +324,11 @@ class RutaSerializer(serializers.ModelSerializer):
             "sector",
             "creada_por",
             "puntos_riesgo",
+            "fecha_creacion",
             "sector_nombre",
             "creada_por_nombre",
         )
-        read_only_fields = ("id", "creada_por")
+        read_only_fields = ("id", "creada_por", "fecha_creacion")
 
     def validate_distancia_metros(self, value):
         if value <= 0:
@@ -279,17 +346,38 @@ class RutaSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         request = self.context.get("request")
-        perfil_actual = request.user.perfil
-        validated_data["creada_por"] = perfil_actual
+        if "creada_por" not in validated_data and request and request.user.is_authenticated:
+            validated_data["creada_por"] = request.user.perfil
         return super().create(validated_data)
+
+
+class PuntoSeguridadItemSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    titulo = serializers.CharField()
+    tipo = serializers.CharField()
+    nivel_gravedad = serializers.IntegerField()
+
+
+class RutaSeguridadResponseSerializer(serializers.Serializer):
+    ruta_id = serializers.IntegerField()
+    ruta_nombre = serializers.CharField()
+    horario = serializers.ChoiceField(choices=["dia", "noche"])
+    puntaje = serializers.IntegerField()
+    clasificacion = serializers.ChoiceField(
+        choices=["segura", "precaucion", "no_recomendada"]
+    )
+    cantidad_puntos_aplicados = serializers.IntegerField()
+    puntos = PuntoSeguridadItemSerializer(many=True)
+
 
 # ----------------------------------------------------------------------
 # RecorridoSerializer
 # ----------------------------------------------------------------------
 class RecorridoSerializer(serializers.ModelSerializer):
-    # campos extra legibles
     ruta_nombre = serializers.CharField(source="ruta.nombre", read_only=True)
-    perfil_nombre = serializers.CharField(source="perfil.nombre_completo", read_only=True)
+    perfil_nombre = serializers.CharField(
+        source="perfil.nombre_completo", read_only=True
+    )
 
     class Meta:
         model = Recorrido
@@ -308,34 +396,44 @@ class RecorridoSerializer(serializers.ModelSerializer):
         read_only_fields = ("id", "perfil")
 
     def validate(self, attrs):
-        request = self.context.get("request")
-        if not request or not request.user.is_authenticated:
-            raise serializers.ValidationError("Debe estar autenticado para crear un recorrido.")
-        perfil_actual = request.user.perfil
-        attrs["perfil"] = perfil_actual
-        ruta = attrs.get("ruta")
-        # No crear recorrido en ruta inactiva
-        if not ruta.activa:
-            raise serializers.ValidationError("No se puede crear un recorrido en una ruta inactiva.")
-        # fecha_fin posterior a fecha_inicio
-        fecha_fin = attrs.get("fecha_fin")
-        fecha_inicio = attrs.get("fecha_inicio")
-        if fecha_fin and fecha_fin <= fecha_inicio:
-            raise serializers.ValidationError("La fecha de fin debe ser posterior a la fecha de inicio.")
-        # Calificación solo si estado finalizado
-        calif = attrs.get("calificacion_seguridad")
-        estado = attrs.get("estado")
-        if calif is not None and estado != Recorrido.Estado.FINALIZADO:
+        if self.instance is None:
+            ruta = attrs.get("ruta")
+            if ruta and not ruta.activa:
+                raise serializers.ValidationError(
+                    {"ruta": "No se puede crear un recorrido en una ruta inactiva."}
+                )
+
+        fecha_inicio = attrs.get(
+            "fecha_inicio", getattr(self.instance, "fecha_inicio", None)
+        )
+        fecha_fin = attrs.get("fecha_fin", getattr(self.instance, "fecha_fin", None))
+        estado = attrs.get(
+            "estado",
+            getattr(self.instance, "estado", Recorrido.Estado.EN_CURSO),
+        )
+        calificacion = attrs.get(
+            "calificacion_seguridad",
+            getattr(self.instance, "calificacion_seguridad", None),
+        )
+
+        if fecha_fin and fecha_inicio and fecha_fin <= fecha_inicio:
             raise serializers.ValidationError(
-                "La calificación de seguridad solo se permite cuando el recorrido está finalizado."
+                {"fecha_fin": "La fecha de fin debe ser posterior a la fecha de inicio."}
             )
-        # Si estado finalizado, fecha_fin obligatoria
         if estado == Recorrido.Estado.FINALIZADO and not fecha_fin:
             raise serializers.ValidationError(
-                "Cuando el recorrido está finalizado, la fecha de fin es obligatoria."
+                {
+                    "fecha_fin": (
+                        "Cuando el recorrido está finalizado, la fecha de fin es obligatoria."
+                    )
+                }
+            )
+        if calificacion is not None and estado != Recorrido.Estado.FINALIZADO:
+            raise serializers.ValidationError(
+                {
+                    "calificacion_seguridad": (
+                        "La calificación de seguridad solo se permite cuando el recorrido está finalizado."
+                    )
+                }
             )
         return attrs
-
-    def create(self, validated_data):
-        # perfil ya se asignó en validate
-        return super().create(validated_data)

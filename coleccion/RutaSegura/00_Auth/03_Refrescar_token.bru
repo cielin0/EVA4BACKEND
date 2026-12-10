@@ -1,0 +1,32 @@
+meta {
+  name: Refrescar token
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/token/refresh/
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "refresh": "{{refresh}}"
+  }
+}
+
+script:post-response {
+  const data = res.getBody();
+  if (data && data.access) {
+    bru.setEnvVar("token", data.access);
+    bru.setVar("token", data.access);
+  }
+}
+
+tests {
+  test("Refrescar token devuelve 200 y nuevo access", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody()).to.have.property("access");
+  });
+}

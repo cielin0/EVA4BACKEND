@@ -1,0 +1,18 @@
+meta {
+  name: Obtener recorrido
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/recorridos/{{recorridoId}}/
+  body: none
+  auth: none
+}
+
+tests {
+  test("Obtener recorrido devuelve 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody()).to.have.property("id");
+  });
+}

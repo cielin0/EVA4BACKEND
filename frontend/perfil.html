@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RutaSegura — Mi Perfil</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header id="main-navbar" class="navbar"></header>
+
+  <main class="container">
+    <div class="page-header">
+      <h1>Mi perfil</h1>
+    </div>
+
+    <div id="global-alert" class="alert" role="alert" aria-live="polite" hidden></div>
+
+    <div class="split-grid">
+      <section class="card">
+        <h2>Datos de mi perfil</h2>
+        <div id="perfil-alert" class="alert" role="alert" aria-live="polite" hidden></div>
+        <p id="loading-me" class="muted">Cargando...</p>
+        <form id="perfil-form" hidden novalidate>
+          <div class="form-group">
+            <label for="pf-user">Usuario</label>
+            <input id="pf-user" type="text" disabled />
+          </div>
+          <div class="form-group">
+            <label for="pf-nombre">Nombre completo</label>
+            <input id="pf-nombre" name="nombre_completo" type="text" required />
+            <div class="field-error" data-error-for="nombre_completo"></div>
+          </div>
+          <div class="form-group">
+            <label for="pf-telefono">Teléfono</label>
+            <input id="pf-telefono" name="telefono" type="tel" />
+            <div class="field-error" data-error-for="telefono"></div>
+          </div>
+          <div class="form-group">
+            <label for="pf-tipo">Tipo de usuario</label>
+            <select id="pf-tipo" name="tipo_usuario" required>
+              <option value="estudiante">Estudiante</option>
+              <option value="trabajador">Trabajador</option>
+              <option value="apoderado">Apoderado</option>
+              <option value="adulto_mayor">Adulto Mayor</option>
+            </select>
+            <div class="field-error" data-error-for="tipo_usuario"></div>
+          </div>
+          <div class="form-group">
+            <label for="pf-sector">Sector</label>
+            <select id="pf-sector" name="sector" required></select>
+            <div class="field-error" data-error-for="sector"></div>
+          </div>
+          <button id="btn-guardar-perfil" type="submit" class="btn btn-primary">Actualizar perfil</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>Directorio de perfiles (solo lectura)</h2>
+        <p id="loading-perfiles" class="muted">Cargando...</p>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Nombre</th>
+                <th>Usuario</th>
+                <th>Tipo</th>
+              </tr>
+            </thead>
+            <tbody id="perfiles-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module">
+    import { api } from "./js/api.js";
+    import { estaAutenticado, obtenerMiPerfil } from "./js/auth.js";
+    import {
+      calcularCambios,
+      escapeHtml,
+      limpiarErroresFormulario,
+      manejarErrorApi,
+      mostrarAlerta,
+      ocultarAlerta,
+      renderNavbar,
+      setCargando,
+    } from "./js/ui.js";
+
+    renderNavbar("perfil");
+
+    if (!estaAutenticado()) {
+      window.location.href = "login.html";
+    }
+
+    let miPerfil = null;
+    const form = document.getElementById("perfil-form");
+
+    async function init() {
+      try {
+        const [sectoresRes, perfil, perfilesRes] = await Promise.all([
+          api.get("/sectores/?activo=true", { auth: false }),
+          obtenerMiPerfil(),
+          api.get("/perfiles/"),
+        ]);
+
+        const sectores = sectoresRes.results ?? sectoresRes;
+        for (const s of sectores) {
+          const opt = document.createElement("option");
+          opt.value = s.id;
+          opt.textContent = `${s.nombre} (${s.comuna})`;
+          form.sector.appendChild(opt);
+        }
+
+        miPerfil = perfil;
+        document.getElementById("pf-user").value = perfil.user_username;
+        form.nombre_completo.value = perfil.nombre_completo;
+        form.telefono.value = perfil.telefono || "";
+        form.tipo_usuario.value = perfil.tipo_usuario;
+        form.sector.value = perfil.sector;
+        document.getElementById("loading-me").hidden = true;
+        form.hidden = false;
+
+        const tbody = document.getElementById("perfiles-tbody");
+        const lista = perfilesRes.results ?? perfilesRes;
+        tbody.innerHTML = lista
+          .map(
+            (p) => `
+              <tr>
+                <td>${escapeHtml(p.nombre_completo)}</td>
+                <td>${escapeHtml(p.user_username)}</td>
+                <td>${escapeHtml(p.tipo_usuario)}</td>
+              </tr>`
+          )
+          .join("");
+        document.getElementById("loading-perfiles").hidden = true;
+      } catch (err) {
+        document.getElementById("loading-me").hidden = true;
+        document.getElementById("loading-perfiles").hidden = true;
+        manejarErrorApi(err, "global-alert");
+      }
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!miPerfil) return;
+      ocultarAlerta("perfil-alert");
+      limpiarErroresFormulario(form);
+      const btn = document.getElementById("btn-guardar-perfil");
+      const datos = {
+        nombre_completo: form.nombre_completo.value.trim(),
+        telefono: form.telefono.value.trim(),
+        tipo_usuario: form.tipo_usuario.value,
+        sector: Number(form.sector.value),
+      };
+      const cambios = calcularCambios(miPerfil, datos);
+      if (Object.keys(cambios).length === 0) {
+        mostrarAlerta("perfil-alert", "No hay cambios para guardar.", "info");
+        return;
+      }
+      setCargando(btn, true, "Actualizar perfil", "Guardando...");
+      try {
+        // PATCH envía solo los campos modificados en lugar de exigir todo el objeto como PUT.
+        miPerfil = await api.patch(`/perfiles/${miPerfil.id}/`, cambios);
+        mostrarAlerta("perfil-alert", "Perfil actualizado correctamente.", "success");
+      } catch (err) {
+        manejarErrorApi(err, "perfil-alert", form);
+      } finally {
+        setCargando(btn, false, "Actualizar perfil");
+      }
+    });
+
+    init();
+  </script>
+</body>
+</html>

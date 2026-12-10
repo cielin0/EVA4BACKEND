@@ -1,0 +1,29 @@
+meta {
+  name: Actualizar ruta
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/rutas/{{rutaId}}/
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{token}}
+}
+
+body:json {
+  {
+    "descripcion": "Ruta actualizada desde Bruno",
+    "duracion_min": 20
+  }
+}
+
+tests {
+  test("Actualizar ruta devuelve 200 y duracion_min actualizada", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().duracion_min).to.equal(20);
+  });
+}

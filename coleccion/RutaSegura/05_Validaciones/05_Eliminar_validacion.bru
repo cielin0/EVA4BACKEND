@@ -1,0 +1,21 @@
+meta {
+  name: Eliminar validación
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/validaciones/{{validacionId}}/
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{tokenNuevo}}
+}
+
+tests {
+  test("Eliminar validación devuelve 204", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}

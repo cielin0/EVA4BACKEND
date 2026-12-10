@@ -1,0 +1,29 @@
+meta {
+  name: Validar punto propio (negativo)
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/validaciones/
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{token}}
+}
+
+body:json {
+  {
+    "punto": 5,
+    "confirma": true,
+    "comentario": "Intento de autovalidación"
+  }
+}
+
+tests {
+  test("Validar punto propio devuelve 400", function () {
+    expect(res.getStatus()).to.equal(400);
+  });
+}

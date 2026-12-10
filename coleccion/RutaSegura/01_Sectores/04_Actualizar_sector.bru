@@ -1,0 +1,28 @@
+meta {
+  name: Actualizar sector
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/sectores/{{sectorId}}/
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{token}}
+}
+
+body:json {
+  {
+    "descripcion": "Descripción actualizada desde Bruno"
+  }
+}
+
+tests {
+  test("Actualizar sector devuelve 200 y descripcion actualizada", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().descripcion).to.equal("Descripción actualizada desde Bruno");
+  });
+}

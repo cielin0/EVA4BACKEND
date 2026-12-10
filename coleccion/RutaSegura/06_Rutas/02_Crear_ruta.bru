@@ -1,0 +1,48 @@
+meta {
+  name: Crear ruta
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/rutas/
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{token}}
+}
+
+body:json {
+  {
+    "nombre": "Ruta Bruno {{sufijo}}",
+    "descripcion": "Ruta creada desde Bruno",
+    "origen": "Plaza de la República",
+    "destino": "Campus Isla Teja",
+    "distancia_metros": 1400,
+    "duracion_min": 18,
+    "activa": true,
+    "sector": 1,
+    "puntos_riesgo": [1, 2]
+  }
+}
+
+script:pre-request {
+  bru.setVar("sufijo", Date.now());
+}
+
+script:post-response {
+  const data = res.getBody();
+  if (data && data.id) {
+    bru.setEnvVar("rutaId", data.id);
+    bru.setVar("rutaId", data.id);
+  }
+}
+
+tests {
+  test("Crear ruta devuelve 201 y trae id", function () {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody()).to.have.property("id");
+  });
+}

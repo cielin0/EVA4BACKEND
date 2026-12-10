@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RutaSegura — Administración</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header id="main-navbar" class="navbar"></header>
+
+  <main class="container">
+    <div class="page-header">
+      <h1>Administración (Solo Staff)</h1>
+    </div>
+
+    <div id="admin-alert" class="alert" role="alert" aria-live="polite" hidden></div>
+
+    <div class="split-grid">
+      <!-- Sectores -->
+      <section class="card">
+        <h2 id="sec-form-titulo">Sectores</h2>
+        <div id="sec-alert" class="alert" role="alert" aria-live="polite" hidden></div>
+        <form id="sector-form" novalidate>
+          <div class="form-group">
+            <label for="s-nombre">Nombre</label>
+            <input id="s-nombre" name="nombre" type="text" required />
+            <div class="field-error" data-error-for="nombre"></div>
+          </div>
+          <div class="form-group">
+            <label for="s-comuna">Comuna</label>
+            <input id="s-comuna" name="comuna" type="text" required />
+            <div class="field-error" data-error-for="comuna"></div>
+          </div>
+          <div class="form-group">
+            <label for="s-desc">Descripción</label>
+            <textarea id="s-desc" name="descripcion" rows="2"></textarea>
+          </div>
+          <div class="form-group">
+            <label for="s-lat">Latitud centro</label>
+            <input id="s-lat" name="latitud_centro" type="number" step="0.000001" required />
+            <div class="field-error" data-error-for="latitud_centro"></div>
+          </div>
+          <div class="form-group">
+            <label for="s-lon">Longitud centro</label>
+            <input id="s-lon" name="longitud_centro" type="number" step="0.000001" required />
+            <div class="field-error" data-error-for="longitud_centro"></div>
+          </div>
+          <div class="actions-row">
+            <button id="btn-guardar-sec" type="submit" class="btn btn-primary btn-sm">Guardar sector</button>
+            <button id="btn-cancel-sec" type="button" class="btn btn-secondary btn-sm" hidden>Cancelar</button>
+          </div>
+        </form>
+        <p id="loading-sec" class="muted" style="margin-top:1rem;">Cargando...</p>
+        <div id="sectores-list"></div>
+      </section>
+
+      <!-- Tipos de riesgo -->
+      <section class="card">
+        <h2 id="tipo-form-titulo">Tipos de riesgo</h2>
+        <div id="tipo-alert" class="alert" role="alert" aria-live="polite" hidden></div>
+        <form id="tipo-form" novalidate>
+          <div class="form-group">
+            <label for="t-nombre">Nombre</label>
+            <input id="t-nombre" name="nombre" type="text" required />
+            <div class="field-error" data-error-for="nombre"></div>
+          </div>
+          <div class="form-group">
+            <label for="t-desc">Descripción</label>
+            <textarea id="t-desc" name="descripcion" rows="2"></textarea>
+          </div>
+          <div class="form-group">
+            <label for="t-grav">Nivel de gravedad (1 a 5)</label>
+            <input id="t-grav" name="nivel_gravedad" type="number" min="1" max="5" value="3" required />
+            <div class="field-error" data-error-for="nivel_gravedad"></div>
+          </div>
+          <div class="form-group">
+            <label for="t-icono">Icono</label>
+            <input id="t-icono" name="icono" type="text" placeholder="alert-triangle" />
+          </div>
+          <div class="actions-row">
+            <button id="btn-guardar-tipo" type="submit" class="btn btn-primary btn-sm">Guardar tipo</button>
+            <button id="btn-cancel-tipo" type="button" class="btn btn-secondary btn-sm" hidden>Cancelar</button>
+          </div>
+        </form>
+        <p id="loading-tipo" class="muted" style="margin-top:1rem;">Cargando...</p>
+        <div id="tipos-list"></div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module">
+    import { api } from "./js/api.js";
+    import { estaAutenticado } from "./js/auth.js";
+    import {
+      calcularCambios,
+      escapeHtml,
+      limpiarErroresFormulario,
+      manejarErrorApi,
+      mostrarAlerta,
+      ocultarAlerta,
+      renderNavbar,
+      setCargando,
+    } from "./js/ui.js";
+
+    renderNavbar("admin");
+
+    if (!estaAutenticado()) {
+      window.location.href = "login.html";
+    }
+
+    let editingSector = null;
+    let editingTipo = null;
+
+    const secForm = document.getElementById("sector-form");
+    const tipoForm = document.getElementById("tipo-form");
+
+    async function cargarSectores() {
+      const listEl = document.getElementById("sectores-list");
+      const loading = document.getElementById("loading-sec");
+      loading.hidden = false;
+      listEl.innerHTML = "";
+      try {
+        const res = await api.get("/sectores/", { auth: false });
+        const items = res.results ?? res;
+        for (const s of items) {
+          const div = document.createElement("div");
+          div.style.padding = "0.5rem 0";
+          div.style.borderBottom = "1px solid var(--border)";
+          div.innerHTML = `
+            <strong>${escapeHtml(s.nombre)}</strong> (${escapeHtml(s.comuna)})
+            <div class="actions-row">
+              <button type="button" class="btn btn-secondary btn-sm btn-edit">Editar</button>
+              <button type="button" class="btn btn-danger btn-sm btn-del">Eliminar</button>
+            </div>
+          `;
+          div.querySelector(".btn-edit").addEventListener("click", () => {
+            editingSector = s;
+            secForm.nombre.value = s.nombre;
+            secForm.comuna.value = s.comuna;
+            secForm.descripcion.value = s.descripcion || "";
+            secForm.latitud_centro.value = s.latitud_centro;
+            secForm.longitud_centro.value = s.longitud_centro;
+            document.getElementById("btn-cancel-sec").hidden = false;
+          });
+          div.querySelector(".btn-del").addEventListener("click", async () => {
+            if (!confirm(`¿Eliminar el sector "${s.nombre}"?`)) return;
+            try {
+              await api.delete(`/sectores/${s.id}/`);
+              mostrarAlerta("sec-alert", "Sector eliminado.", "success");
+              cargarSectores();
+            } catch (err) {
+              manejarErrorApi(err, "sec-alert");
+            }
+          });
+          listEl.appendChild(div);
+        }
+      } catch (err) {
+        manejarErrorApi(err, "sec-alert");
+      } finally {
+        loading.hidden = true;
+      }
+    }
+
+    async function cargarTipos() {
+      const listEl = document.getElementById("tipos-list");
+      const loading = document.getElementById("loading-tipo");
+      loading.hidden = false;
+      listEl.innerHTML = "";
+      try {
+        const res = await api.get("/tipos-riesgo/", { auth: false });
+        const items = res.results ?? res;
+        for (const t of items) {
+          const div = document.createElement("div");
+          div.style.padding = "0.5rem 0";
+          div.style.borderBottom = "1px solid var(--border)";
+          div.innerHTML = `
+            <strong>${escapeHtml(t.nombre)}</strong> — Gravedad ${t.nivel_gravedad}/5
+            <div class="actions-row">
+              <button type="button" class="btn btn-secondary btn-sm btn-edit">Editar</button>
+              <button type="button" class="btn btn-danger btn-sm btn-del">Eliminar</button>
+            </div>
+          `;
+          div.querySelector(".btn-edit").addEventListener("click", () => {
+            editingTipo = t;
+            tipoForm.nombre.value = t.nombre;
+            tipoForm.descripcion.value = t.descripcion || "";
+            tipoForm.nivel_gravedad.value = t.nivel_gravedad;
+            tipoForm.icono.value = t.icono || "";
+            document.getElementById("btn-cancel-tipo").hidden = false;
+          });
+          div.querySelector(".btn-del").addEventListener("click", async () => {
+            if (!confirm(`¿Eliminar el tipo "${t.nombre}"?`)) return;
+            try {
+              await api.delete(`/tipos-riesgo/${t.id}/`);
+              mostrarAlerta("tipo-alert", "Tipo eliminado.", "success");
+              cargarTipos();
+            } catch (err) {
+              manejarErrorApi(err, "tipo-alert");
+            }
+          });
+          listEl.appendChild(div);
+        }
+      } catch (err) {
+        manejarErrorApi(err, "tipo-alert");
+      } finally {
+        loading.hidden = true;
+      }
+    }
+
+    secForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      ocultarAlerta("sec-alert");
+      limpiarErroresFormulario(secForm);
+      const btn = document.getElementById("btn-guardar-sec");
+      const datos = {
+        nombre: secForm.nombre.value.trim(),
+        comuna: secForm.comuna.value.trim(),
+        descripcion: secForm.descripcion.value.trim(),
+        latitud_centro: secForm.latitud_centro.value,
+        longitud_centro: secForm.longitud_centro.value,
+      };
+      setCargando(btn, true, "Guardar sector", "Guardando...");
+      try {
+        if (editingSector) {
+          const cambios = calcularCambios(editingSector, datos);
+          await api.patch(`/sectores/${editingSector.id}/`, cambios);
+          mostrarAlerta("sec-alert", "Sector actualizado.", "success");
+        } else {
+          await api.post("/sectores/", datos);
+          mostrarAlerta("sec-alert", "Sector creado.", "success");
+        }
+        editingSector = null;
+        secForm.reset();
+        document.getElementById("btn-cancel-sec").hidden = true;
+        cargarSectores();
+      } catch (err) {
+        manejarErrorApi(err, "sec-alert", secForm);
+      } finally {
+        setCargando(btn, false, "Guardar sector");
+      }
+    });
+
+    tipoForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      ocultarAlerta("tipo-alert");
+      limpiarErroresFormulario(tipoForm);
+      const btn = document.getElementById("btn-guardar-tipo");
+      const datos = {
+        nombre: tipoForm.nombre.value.trim(),
+        descripcion: tipoForm.descripcion.value.trim(),
+        nivel_gravedad: Number(tipoForm.nivel_gravedad.value),
+        icono: tipoForm.icono.value.trim(),
+      };
+      setCargando(btn, true, "Guardar tipo", "Guardando...");
+      try {
+        if (editingTipo) {
+          const cambios = calcularCambios(editingTipo, datos);
+          await api.patch(`/tipos-riesgo/${editingTipo.id}/`, cambios);
+          mostrarAlerta("tipo-alert", "Tipo actualizado.", "success");
+        } else {
+          await api.post("/tipos-riesgo/", datos);
+          mostrarAlerta("tipo-alert", "Tipo creado.", "success");
+        }
+        editingTipo = null;
+        tipoForm.reset();
+        document.getElementById("btn-cancel-tipo").hidden = true;
+        cargarTipos();
+      } catch (err) {
+        manejarErrorApi(err, "tipo-alert", tipoForm);
+      } finally {
+        setCargando(btn, false, "Guardar tipo");
+      }
+    });
+
+    document.getElementById("btn-cancel-sec").addEventListener("click", () => {
+      editingSector = null;
+      secForm.reset();
+      document.getElementById("btn-cancel-sec").hidden = true;
+    });
+    document.getElementById("btn-cancel-tipo").addEventListener("click", () => {
+      editingTipo = null;
+      tipoForm.reset();
+      document.getElementById("btn-cancel-tipo").hidden = true;
+    });
+
+    cargarSectores();
+    cargarTipos();
+  </script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+meta {
+  name: Registrar usuario duplicado
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/registro/
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "username": "{{nuevoUsername}}",
+    "password": "{{nuevaPassword}}",
+    "email": "{{nuevoUsername}}@rutasegura.cl",
+    "nombre_completo": "Vecino Duplicado",
+    "telefono": "+56981234567",
+    "tipo_usuario": "estudiante",
+    "sector": 1
+  }
+}
+
+tests {
+  test("Registro con usuario duplicado devuelve 400", function () {
+    expect(res.getStatus()).to.equal(400);
+    expect(res.getBody()).to.have.property("username");
+  });
+}

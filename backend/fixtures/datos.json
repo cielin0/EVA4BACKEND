@@ -1,0 +1,673 @@
+[
+{
+  "model": "seguridad.sector",
+  "pk": 1,
+  "fields": {
+    "nombre": "Isla Teja",
+    "comuna": "Valdivia",
+    "descripcion": "Sector universitario y residencial conectado por el puente Pedro de Valdivia.",
+    "latitud_centro": "-39.805800",
+    "longitud_centro": "-73.255500",
+    "activo": true
+  }
+},
+{
+  "model": "seguridad.sector",
+  "pk": 2,
+  "fields": {
+    "nombre": "Centro Valdivia",
+    "comuna": "Valdivia",
+    "descripcion": "Zona céntrica comercial, colegios y servicios públicos.",
+    "latitud_centro": "-39.814200",
+    "longitud_centro": "-73.245900",
+    "activo": true
+  }
+},
+{
+  "model": "seguridad.sector",
+  "pk": 3,
+  "fields": {
+    "nombre": "Las Ánimas",
+    "comuna": "Valdivia",
+    "descripcion": "Barrio residencial e industrial al norte del río Calle-Calle.",
+    "latitud_centro": "-39.799500",
+    "longitud_centro": "-73.226000",
+    "activo": true
+  }
+},
+{
+  "model": "seguridad.sector",
+  "pk": 4,
+  "fields": {
+    "nombre": "Regional",
+    "comuna": "Valdivia",
+    "descripcion": "Entorno del Hospital Base y avenidas de alto flujo hacia el trabajo.",
+    "latitud_centro": "-39.830500",
+    "longitud_centro": "-73.237800",
+    "activo": true
+  }
+},
+{
+  "model": "seguridad.sector",
+  "pk": 5,
+  "fields": {
+    "nombre": "Miraflores",
+    "comuna": "Valdivia",
+    "descripcion": "Sector universitario sur y vías peatonales hacia campus.",
+    "latitud_centro": "-39.826100",
+    "longitud_centro": "-73.251200",
+    "activo": true
+  }
+},
+{
+  "model": "seguridad.perfil",
+  "pk": 1,
+  "fields": {
+    "user": 6,
+    "nombre_completo": "Francisca Navarro",
+    "telefono": "+56981110001",
+    "tipo_usuario": "trabajador",
+    "sector": 2,
+    "fecha_registro": "2026-12-08T02:01:53.600Z"
+  }
+},
+{
+  "model": "seguridad.perfil",
+  "pk": 2,
+  "fields": {
+    "user": 7,
+    "nombre_completo": "Camila Rojas",
+    "telefono": "+56981110002",
+    "tipo_usuario": "estudiante",
+    "sector": 1,
+    "fecha_registro": "2026-12-08T02:01:53.982Z"
+  }
+},
+{
+  "model": "seguridad.perfil",
+  "pk": 3,
+  "fields": {
+    "user": 8,
+    "nombre_completo": "Matías Soto",
+    "telefono": "+56981110003",
+    "tipo_usuario": "trabajador",
+    "sector": 3,
+    "fecha_registro": "2026-12-08T02:01:54.365Z"
+  }
+},
+{
+  "model": "seguridad.perfil",
+  "pk": 4,
+  "fields": {
+    "user": 9,
+    "nombre_completo": "Elena Muñoz",
+    "telefono": "+56981110004",
+    "tipo_usuario": "apoderado",
+    "sector": 4,
+    "fecha_registro": "2026-12-08T02:01:54.765Z"
+  }
+},
+{
+  "model": "seguridad.perfil",
+  "pk": 5,
+  "fields": {
+    "user": 10,
+    "nombre_completo": "Carlos Vera",
+    "telefono": "+56981110005",
+    "tipo_usuario": "adulto_mayor",
+    "sector": 5,
+    "fecha_registro": "2026-12-08T02:01:55.149Z"
+  }
+},
+{
+  "model": "seguridad.tiporiesgo",
+  "pk": 1,
+  "fields": {
+    "nombre": "Sin iluminación",
+    "descripcion": "Luminarias apagadas o quebradas en vía peatonal.",
+    "nivel_gravedad": 4,
+    "icono": "lightbulb-off",
+    "activo": true
+  }
+},
+{
+  "model": "seguridad.tiporiesgo",
+  "pk": 2,
+  "fields": {
+    "nombre": "Perros sueltos",
+    "descripcion": "Presencia frecuente de perros agresivos sin correa.",
+    "nivel_gravedad": 3,
+    "icono": "dog",
+    "activo": true
+  }
+},
+{
+  "model": "seguridad.tiporiesgo",
+  "pk": 3,
+  "fields": {
+    "nombre": "Vereda en mal estado",
+    "descripcion": "Baldosas sueltas, socavones o barro acumulado por lluvia.",
+    "nivel_gravedad": 2,
+    "icono": "road-hazard",
+    "activo": true
+  }
+},
+{
+  "model": "seguridad.tiporiesgo",
+  "pk": 4,
+  "fields": {
+    "nombre": "Poca circulación nocturna",
+    "descripcion": "Tramo solitario después de las 20:00 horas.",
+    "nivel_gravedad": 4,
+    "icono": "moon",
+    "activo": true
+  }
+},
+{
+  "model": "seguridad.tiporiesgo",
+  "pk": 5,
+  "fields": {
+    "nombre": "Cruce peligroso",
+    "descripcion": "Intersección sin semáforo o poca visibilidad para peatones.",
+    "nivel_gravedad": 5,
+    "icono": "alert-triangle",
+    "activo": true
+  }
+},
+{
+  "model": "seguridad.puntoriesgo",
+  "pk": 1,
+  "fields": {
+    "titulo": "Cruce Av. Los Robles sin paso peatonal",
+    "descripcion": "Vehículos giran rápido hacia el puente en horario vespertino y nocturno.",
+    "latitud": "-39.806500",
+    "longitud": "-73.252800",
+    "horario_critico": "noche",
+    "estado": "confirmado",
+    "fecha_reporte": "2026-12-08T02:01:55.151Z",
+    "tipo": 5,
+    "sector": 1,
+    "reportado_por": 2
+  }
+},
+{
+  "model": "seguridad.puntoriesgo",
+  "pk": 2,
+  "fields": {
+    "titulo": "Postes apagados en Costanera Arturo Prat",
+    "descripcion": "Tres luminarias sin funcionamiento frente al paradero.",
+    "latitud": "-39.813100",
+    "longitud": "-73.247500",
+    "horario_critico": "todo_el_dia",
+    "estado": "confirmado",
+    "fecha_reporte": "2026-12-08T02:01:55.151Z",
+    "tipo": 1,
+    "sector": 2,
+    "reportado_por": 3
+  }
+},
+{
+  "model": "seguridad.puntoriesgo",
+  "pk": 3,
+  "fields": {
+    "titulo": "Pasaje industrial solitario Pedro Aguirre Cerda",
+    "descripcion": "Tramo sin locales abiertos ni tránsito peatonal en la noche.",
+    "latitud": "-39.800800",
+    "longitud": "-73.228100",
+    "horario_critico": "noche",
+    "estado": "confirmado",
+    "fecha_reporte": "2026-12-08T02:01:55.153Z",
+    "tipo": 4,
+    "sector": 3,
+    "reportado_por": 4
+  }
+},
+{
+  "model": "seguridad.puntoriesgo",
+  "pk": 4,
+  "fields": {
+    "titulo": "Jauría cerca de acceso Hospital Base",
+    "descripcion": "Perros sueltos en esquina con Bueras durante todo el día.",
+    "latitud": "-39.829400",
+    "longitud": "-73.238500",
+    "horario_critico": "todo_el_dia",
+    "estado": "confirmado",
+    "fecha_reporte": "2026-12-08T02:01:55.153Z",
+    "tipo": 2,
+    "sector": 4,
+    "reportado_por": 5
+  }
+},
+{
+  "model": "seguridad.puntoriesgo",
+  "pk": 5,
+  "fields": {
+    "titulo": "Vereda inundada frente a Colegio Miraflores",
+    "descripcion": "Poza profunda dificulta el paso de escolares en la mañana.",
+    "latitud": "-39.825400",
+    "longitud": "-73.250100",
+    "horario_critico": "dia",
+    "estado": "pendiente",
+    "fecha_reporte": "2026-12-08T02:01:55.154Z",
+    "tipo": 3,
+    "sector": 5,
+    "reportado_por": 1
+  }
+},
+{
+  "model": "seguridad.puntoriesgo",
+  "pk": 6,
+  "fields": {
+    "titulo": "Luminaria reparada en Plaza de la República",
+    "descripcion": "Foco dañado ya fue reemplazado por cuadrilla municipal.",
+    "latitud": "-39.814700",
+    "longitud": "-73.245200",
+    "horario_critico": "noche",
+    "estado": "resuelto",
+    "fecha_reporte": "2026-12-08T02:01:55.154Z",
+    "tipo": 1,
+    "sector": 2,
+    "reportado_por": 2
+  }
+},
+{
+  "model": "seguridad.validacion",
+  "pk": 1,
+  "fields": {
+    "punto": 1,
+    "perfil": 1,
+    "confirma": true,
+    "comentario": "Confirmado en terreno para 'Cruce Av. Los Robles sin paso peatonal'.",
+    "fecha": "2026-12-08T02:01:55.154Z"
+  }
+},
+{
+  "model": "seguridad.validacion",
+  "pk": 2,
+  "fields": {
+    "punto": 1,
+    "perfil": 3,
+    "confirma": true,
+    "comentario": "Confirmado en terreno para 'Cruce Av. Los Robles sin paso peatonal'.",
+    "fecha": "2026-12-08T02:01:55.155Z"
+  }
+},
+{
+  "model": "seguridad.validacion",
+  "pk": 3,
+  "fields": {
+    "punto": 1,
+    "perfil": 4,
+    "confirma": true,
+    "comentario": "Confirmado en terreno para 'Cruce Av. Los Robles sin paso peatonal'.",
+    "fecha": "2026-12-08T02:01:55.155Z"
+  }
+},
+{
+  "model": "seguridad.validacion",
+  "pk": 4,
+  "fields": {
+    "punto": 2,
+    "perfil": 1,
+    "confirma": true,
+    "comentario": "Confirmado en terreno para 'Postes apagados en Costanera Arturo Prat'.",
+    "fecha": "2026-12-08T02:01:55.156Z"
+  }
+},
+{
+  "model": "seguridad.validacion",
+  "pk": 5,
+  "fields": {
+    "punto": 2,
+    "perfil": 2,
+    "confirma": true,
+    "comentario": "Confirmado en terreno para 'Postes apagados en Costanera Arturo Prat'.",
+    "fecha": "2026-12-08T02:01:55.156Z"
+  }
+},
+{
+  "model": "seguridad.validacion",
+  "pk": 6,
+  "fields": {
+    "punto": 2,
+    "perfil": 4,
+    "confirma": true,
+    "comentario": "Confirmado en terreno para 'Postes apagados en Costanera Arturo Prat'.",
+    "fecha": "2026-12-08T02:01:55.156Z"
+  }
+},
+{
+  "model": "seguridad.validacion",
+  "pk": 7,
+  "fields": {
+    "punto": 3,
+    "perfil": 1,
+    "confirma": true,
+    "comentario": "Confirmado en terreno para 'Pasaje industrial solitario Pedro Aguirre Cerda'.",
+    "fecha": "2026-12-08T02:01:55.156Z"
+  }
+},
+{
+  "model": "seguridad.validacion",
+  "pk": 8,
+  "fields": {
+    "punto": 3,
+    "perfil": 2,
+    "confirma": true,
+    "comentario": "Confirmado en terreno para 'Pasaje industrial solitario Pedro Aguirre Cerda'.",
+    "fecha": "2026-12-08T02:01:55.157Z"
+  }
+},
+{
+  "model": "seguridad.validacion",
+  "pk": 9,
+  "fields": {
+    "punto": 3,
+    "perfil": 3,
+    "confirma": true,
+    "comentario": "Confirmado en terreno para 'Pasaje industrial solitario Pedro Aguirre Cerda'.",
+    "fecha": "2026-12-08T02:01:55.157Z"
+  }
+},
+{
+  "model": "seguridad.validacion",
+  "pk": 10,
+  "fields": {
+    "punto": 4,
+    "perfil": 1,
+    "confirma": true,
+    "comentario": "Confirmado en terreno para 'Jauría cerca de acceso Hospital Base'.",
+    "fecha": "2026-12-08T02:01:55.157Z"
+  }
+},
+{
+  "model": "seguridad.validacion",
+  "pk": 11,
+  "fields": {
+    "punto": 4,
+    "perfil": 2,
+    "confirma": true,
+    "comentario": "Confirmado en terreno para 'Jauría cerca de acceso Hospital Base'.",
+    "fecha": "2026-12-08T02:01:55.158Z"
+  }
+},
+{
+  "model": "seguridad.validacion",
+  "pk": 12,
+  "fields": {
+    "punto": 4,
+    "perfil": 3,
+    "confirma": true,
+    "comentario": "Confirmado en terreno para 'Jauría cerca de acceso Hospital Base'.",
+    "fecha": "2026-12-08T02:01:55.158Z"
+  }
+},
+{
+  "model": "seguridad.validacion",
+  "pk": 13,
+  "fields": {
+    "punto": 5,
+    "perfil": 2,
+    "confirma": true,
+    "comentario": "Sigue con agua acumulada en la mañana.",
+    "fecha": "2026-12-08T02:01:55.158Z"
+  }
+},
+{
+  "model": "seguridad.ruta",
+  "pk": 1,
+  "fields": {
+    "nombre": "Ruta Segura Colegio Miraflores",
+    "descripcion": "Trayecto escolar iluminado por Av. Picarte y General Lagos.",
+    "origen": "Paradero Av. Picarte 2400",
+    "destino": "Colegio Miraflores",
+    "distancia_metros": 1150,
+    "duracion_min": 15,
+    "activa": true,
+    "sector": 5,
+    "creada_por": 4,
+    "fecha_creacion": "2026-12-08T02:01:55.158Z",
+    "puntos_riesgo": [
+      5,
+      6,
+      4
+    ]
+  }
+},
+{
+  "model": "seguridad.ruta",
+  "pk": 2,
+  "fields": {
+    "nombre": "Ruta Precaución Campus Isla Teja - Centro",
+    "descripcion": "Conexión universitaria cruzando el puente Pedro de Valdivia.",
+    "origen": "Campus Isla Teja UACh",
+    "destino": "Plaza de la República",
+    "distancia_metros": 1650,
+    "duracion_min": 22,
+    "activa": true,
+    "sector": 1,
+    "creada_por": 2,
+    "fecha_creacion": "2026-12-08T02:01:55.160Z",
+    "puntos_riesgo": [
+      1,
+      2
+    ]
+  }
+},
+{
+  "model": "seguridad.ruta",
+  "pk": 3,
+  "fields": {
+    "nombre": "Ruta Nocturna Las Ánimas - Hospital",
+    "descripcion": "Tramo largo con sectores poco iluminados en horario nocturno.",
+    "origen": "Av. Pedro Aguirre Cerda 450",
+    "destino": "Hospital Base Valdivia",
+    "distancia_metros": 3400,
+    "duracion_min": 42,
+    "activa": true,
+    "sector": 3,
+    "creada_por": 3,
+    "fecha_creacion": "2026-12-08T02:01:55.162Z",
+    "puntos_riesgo": [
+      3,
+      4,
+      1,
+      2
+    ]
+  }
+},
+{
+  "model": "seguridad.ruta",
+  "pk": 4,
+  "fields": {
+    "nombre": "Ruta Peatonal Plaza - Costanera",
+    "descripcion": "Paseo peatonal céntrico hacia oficinas y servicios.",
+    "origen": "Plaza de la República",
+    "destino": "Terminal de Buses Valdivia",
+    "distancia_metros": 950,
+    "duracion_min": 12,
+    "activa": true,
+    "sector": 2,
+    "creada_por": 1,
+    "fecha_creacion": "2026-12-08T02:01:55.163Z",
+    "puntos_riesgo": [
+      6,
+      2
+    ]
+  }
+},
+{
+  "model": "seguridad.ruta",
+  "pk": 5,
+  "fields": {
+    "nombre": "Ruta Antigua Puente Calle-Calle (En mantención)",
+    "descripcion": "Ruta temporalmente deshabilitada por obras viales.",
+    "origen": "Las Ánimas Norte",
+    "destino": "Estación de Ferrocarriles",
+    "distancia_metros": 2100,
+    "duracion_min": 28,
+    "activa": false,
+    "sector": 3,
+    "creada_por": 5,
+    "fecha_creacion": "2026-12-08T02:01:55.169Z",
+    "puntos_riesgo": [
+      3
+    ]
+  }
+},
+{
+  "model": "seguridad.recorrido",
+  "pk": 1,
+  "fields": {
+    "ruta": 1,
+    "perfil": 2,
+    "fecha_inicio": "2026-12-07T23:01:55.170Z",
+    "fecha_fin": "2026-12-07T23:17:55.170Z",
+    "estado": "finalizado",
+    "calificacion_seguridad": 5,
+    "comentario": "Trayecto muy tranquilo e iluminado durante todo el camino."
+  }
+},
+{
+  "model": "seguridad.recorrido",
+  "pk": 2,
+  "fields": {
+    "ruta": 2,
+    "perfil": 3,
+    "fecha_inicio": "2026-12-08T01:41:55.170Z",
+    "fecha_fin": null,
+    "estado": "en_curso",
+    "calificacion_seguridad": null,
+    "comentario": "Saliendo del campus hacia el centro."
+  }
+},
+{
+  "model": "seguridad.recorrido",
+  "pk": 3,
+  "fields": {
+    "ruta": 3,
+    "perfil": 4,
+    "fecha_inicio": "2026-12-07T00:01:55.170Z",
+    "fecha_fin": "2026-12-07T00:11:55.170Z",
+    "estado": "cancelado",
+    "calificacion_seguridad": null,
+    "comentario": "Se canceló el recorrido por lluvia intensa y poca visibilidad."
+  }
+},
+{
+  "model": "seguridad.recorrido",
+  "pk": 4,
+  "fields": {
+    "ruta": 4,
+    "perfil": 5,
+    "fecha_inicio": "2026-12-06T01:01:55.170Z",
+    "fecha_fin": "2026-12-06T01:14:55.170Z",
+    "estado": "finalizado",
+    "calificacion_seguridad": 4,
+    "comentario": "Buen flujo peatonal, solo un tramo oscuro en la Costanera."
+  }
+},
+{
+  "model": "seguridad.recorrido",
+  "pk": 5,
+  "fields": {
+    "ruta": 1,
+    "perfil": 1,
+    "fecha_inicio": "2026-12-08T01:51:55.170Z",
+    "fecha_fin": null,
+    "estado": "en_curso",
+    "calificacion_seguridad": null,
+    "comentario": "Verificando señalética escolar en ruta."
+  }
+},
+{
+  "model": "auth.user",
+  "pk": 6,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$Lgx8qeuNv4LTkDg5SYl0iT$y0ZrYzmCL0q0Rp8W9JxTkGOWnsZGTQTR1y8HzaGJDAk=",
+    "last_login": null,
+    "is_superuser": true,
+    "username": "admin_valdivia",
+    "first_name": "",
+    "last_name": "",
+    "email": "admin.valdivia@rutasegura.cl",
+    "is_staff": true,
+    "is_active": true,
+    "date_joined": "2026-12-08T02:01:53.221Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "auth.user",
+  "pk": 7,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$bGn0kF1YQGPsvAFYTnUR1Q$Ed90c8RH/YhXOdzwA0H0dgkv3GTFA1ZE8Fvx/Yn5YE4=",
+    "last_login": null,
+    "is_superuser": false,
+    "username": "camila_rojas",
+    "first_name": "",
+    "last_name": "",
+    "email": "camila.rojas@rutasegura.cl",
+    "is_staff": false,
+    "is_active": true,
+    "date_joined": "2026-12-08T02:01:53.601Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "auth.user",
+  "pk": 8,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$YbSwGrT0kHGlRTRQkvj4hA$xgHy6QwQIPhIk81ziBjZx8qRA/rX4TaQHvzMcC47oXo=",
+    "last_login": null,
+    "is_superuser": false,
+    "username": "matias_soto",
+    "first_name": "",
+    "last_name": "",
+    "email": "matias.soto@rutasegura.cl",
+    "is_staff": false,
+    "is_active": true,
+    "date_joined": "2026-12-08T02:01:53.982Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "auth.user",
+  "pk": 9,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$PfFPYpMewsCWSJPIyFBXsU$7PJviyoNbBdBInfA0K7Y1CLaVJLmd5Me5gDvF3Be2Wk=",
+    "last_login": null,
+    "is_superuser": false,
+    "username": "elena_munoz",
+    "first_name": "",
+    "last_name": "",
+    "email": "elena.munoz@rutasegura.cl",
+    "is_staff": false,
+    "is_active": true,
+    "date_joined": "2026-12-08T02:01:54.366Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "auth.user",
+  "pk": 10,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$YM6x2BTHcipr8CAw8VMjqx$C0V3whPUpeJA6MMOqBkSTEFfote8w+bAyhk7BThJ4ec=",
+    "last_login": null,
+    "is_superuser": false,
+    "username": "carlos_vera",
+    "first_name": "",
+    "last_name": "",
+    "email": "carlos.vera@rutasegura.cl",
+    "is_staff": false,
+    "is_active": true,
+    "date_joined": "2026-12-08T02:01:54.766Z",
+    "groups": [],
+    "user_permissions": []
+  }
+}
+]

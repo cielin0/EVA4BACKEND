@@ -21,7 +21,7 @@ def calcular_seguridad_ruta(ruta: Ruta, horario: str) -> Dict:
         ruta.puntos_riesgo.filter(
             estado=PuntoRiesgo.Estado.CONFIRMADO,
         )
-        .filter(horario_critico__in=[horario, PuntoRiesgo.HorarioCritico.TODO_EL_DIA])
+        .filter(horario_critico__in=[horario, PuntoRiesgo.HorarioCritico.TODOS])
         .select_related("tipo")
     )
     total_descuento = sum(4 * p.tipo.nivel_gravedad for p in puntos)

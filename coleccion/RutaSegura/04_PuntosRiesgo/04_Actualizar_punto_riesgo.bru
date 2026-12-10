@@ -1,0 +1,30 @@
+meta {
+  name: Actualizar punto de riesgo
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/puntos-riesgo/{{puntoId}}/
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{token}}
+}
+
+body:json {
+  {
+    "descripcion": "Descripción actualizada desde Bruno",
+    "estado": "resuelto"
+  }
+}
+
+tests {
+  test("Actualizar punto de riesgo devuelve 200 y campos cambiados", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().descripcion).to.equal("Descripción actualizada desde Bruno");
+    expect(res.getBody().estado).to.equal("resuelto");
+  });
+}

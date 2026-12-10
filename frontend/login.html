@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RutaSegura — Iniciar sesión y Registro</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header id="main-navbar" class="navbar"></header>
+
+  <main class="container">
+    <div id="page-alert" class="alert" role="alert" aria-live="polite" hidden></div>
+
+    <div class="auth-grid">
+      <section class="card" aria-labelledby="login-heading">
+        <h1 id="login-heading">Iniciar sesión</h1>
+        <div id="login-alert" class="alert" role="alert" aria-live="polite" hidden></div>
+        <form id="login-form" novalidate>
+          <div class="form-group">
+            <label for="login-username">Usuario</label>
+            <input id="login-username" name="username" type="text" autocomplete="username" required />
+            <div class="field-error" data-error-for="username"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="login-password">Contraseña</label>
+            <input id="login-password" name="password" type="password" autocomplete="current-password" required />
+            <div class="field-error" data-error-for="password"></div>
+          </div>
+
+          <button id="btn-login" type="submit" class="btn btn-primary">Ingresar</button>
+        </form>
+      </section>
+
+      <section class="card" aria-labelledby="register-heading">
+        <h2 id="register-heading">Crear cuenta</h2>
+        <div id="register-alert" class="alert" role="alert" aria-live="polite" hidden></div>
+        <form id="register-form" novalidate>
+          <div class="form-group">
+            <label for="reg-username">Usuario</label>
+            <input id="reg-username" name="username" type="text" autocomplete="username" required />
+            <div class="field-error" data-error-for="username"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="reg-password">Contraseña (mínimo 8 caracteres)</label>
+            <input id="reg-password" name="password" type="password" autocomplete="new-password" required />
+            <div class="field-error" data-error-for="password"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="reg-email">Correo electrónico (opcional)</label>
+            <input id="reg-email" name="email" type="email" autocomplete="email" />
+            <div class="field-error" data-error-for="email"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="reg-nombre">Nombre completo</label>
+            <input id="reg-nombre" name="nombre_completo" type="text" required />
+            <div class="field-error" data-error-for="nombre_completo"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="reg-telefono">Teléfono</label>
+            <input id="reg-telefono" name="telefono" type="tel" placeholder="+56912345678" />
+            <div class="field-error" data-error-for="telefono"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="reg-tipo">Tipo de usuario</label>
+            <select id="reg-tipo" name="tipo_usuario" required>
+              <option value="">Selecciona una opción...</option>
+              <option value="estudiante">Estudiante</option>
+              <option value="trabajador">Trabajador</option>
+              <option value="apoderado">Apoderado</option>
+              <option value="adulto_mayor">Adulto Mayor</option>
+            </select>
+            <div class="field-error" data-error-for="tipo_usuario"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="reg-sector">Sector</label>
+            <select id="reg-sector" name="sector" required>
+              <option value="">Cargando sectores...</option>
+            </select>
+            <div class="field-error" data-error-for="sector"></div>
+          </div>
+
+          <button id="btn-register" type="submit" class="btn btn-primary">Registrarme</button>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <script type="module">
+    import { api } from "./js/api.js";
+    import { estaAutenticado, login, registrar } from "./js/auth.js";
+    import {
+      limpiarErroresFormulario,
+      mostrarAlerta,
+      mostrarErroresFormulario,
+      ocultarAlerta,
+      renderNavbar,
+      setCargando,
+    } from "./js/ui.js";
+
+    renderNavbar("login");
+
+    if (estaAutenticado()) {
+      mostrarAlerta("page-alert", "Ya tienes una sesión activa.", "info");
+    }
+
+    const loginForm = document.getElementById("login-form");
+    const registerForm = document.getElementById("register-form");
+    const sectorSelect = document.getElementById("reg-sector");
+
+    async function cargarSectores() {
+      try {
+        const data = await api.get("/sectores/?activo=true", { auth: false });
+        const lista = data.results ?? data;
+        sectorSelect.innerHTML = `<option value="">Selecciona un sector...</option>`;
+        for (const s of lista) {
+          const opt = document.createElement("option");
+          opt.value = s.id;
+          opt.textContent = `${s.nombre} (${s.comuna})`;
+          sectorSelect.appendChild(opt);
+        }
+      } catch (err) {
+        sectorSelect.innerHTML = `<option value="">No se pudieron cargar los sectores</option>`;
+        mostrarAlerta(
+          "page-alert",
+          err.isNetworkError
+            ? "No se pudo conectar con el servidor"
+            : err.message,
+          "error"
+        );
+      }
+    }
+
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      ocultarAlerta("login-alert");
+      limpiarErroresFormulario(loginForm);
+
+      const btn = document.getElementById("btn-login");
+      const username = loginForm.username.value.trim();
+      const password = loginForm.password.value;
+
+      setCargando(btn, true, "Ingresar", "Ingresando...");
+      try {
+        await login(username, password);
+        mostrarAlerta("login-alert", "Inicio de sesión exitoso. Redirigiendo...", "success");
+        window.location.href = "index.html";
+      } catch (err) {
+        if (err.isNetworkError) {
+          mostrarAlerta("login-alert", "No se pudo conectar con el servidor", "error");
+        } else {
+          mostrarAlerta("login-alert", err.message, "error");
+          if (err.data) {
+            mostrarErroresFormulario(loginForm, err.data, "login-alert");
+          }
+        }
+      } finally {
+        setCargando(btn, false, "Ingresar");
+      }
+    });
+
+    registerForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      ocultarAlerta("register-alert");
+      limpiarErroresFormulario(registerForm);
+
+      const btn = document.getElementById("btn-register");
+      const payload = {
+        username: registerForm.username.value.trim(),
+        password: registerForm.password.value,
+        email: registerForm.email.value.trim(),
+        nombre_completo: registerForm.nombre_completo.value.trim(),
+        telefono: registerForm.telefono.value.trim(),
+        tipo_usuario: registerForm.tipo_usuario.value,
+        sector: registerForm.sector.value ? Number(registerForm.sector.value) : "",
+      };
+
+      setCargando(btn, true, "Registrarme", "Registrando...");
+      try {
+        await registrar(payload);
+        mostrarAlerta(
+          "register-alert",
+          "Cuenta creada correctamente. Ahora puedes iniciar sesión.",
+          "success"
+        );
+        registerForm.reset();
+      } catch (err) {
+        if (err.isNetworkError) {
+          mostrarAlerta("register-alert", "No se pudo conectar con el servidor", "error");
+        } else if (err.data) {
+          mostrarErroresFormulario(registerForm, err.data, "register-alert");
+          mostrarAlerta("register-alert", err.message, "error");
+        } else {
+          mostrarAlerta("register-alert", err.message, "error");
+        }
+      } finally {
+        setCargando(btn, false, "Registrarme");
+      }
+    });
+
+    cargarSectores();
+  </script>
+</body>
+</html>

@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RutaSegura — Recorridos</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header id="main-navbar" class="navbar"></header>
+
+  <main class="container">
+    <div class="page-header">
+      <h1>Recorridos</h1>
+    </div>
+
+    <div id="global-alert" class="alert" role="alert" aria-live="polite" hidden></div>
+
+    <div class="split-grid">
+      <section class="card">
+        <h2>Iniciar recorrido</h2>
+        <div id="rec-form-alert" class="alert" role="alert" aria-live="polite" hidden></div>
+        <form id="recorrido-form" novalidate>
+          <div class="form-group">
+            <label for="rec-ruta">Ruta activa</label>
+            <select id="rec-ruta" name="ruta" required>
+              <option value="">Selecciona una ruta...</option>
+            </select>
+            <div class="field-error" data-error-for="ruta"></div>
+          </div>
+          <div class="form-group">
+            <label for="rec-comentario">Comentario inicial</label>
+            <textarea id="rec-comentario" name="comentario" rows="2"></textarea>
+            <div class="field-error" data-error-for="comentario"></div>
+          </div>
+          <button id="btn-iniciar" type="submit" class="btn btn-primary">Iniciar recorrido</button>
+        </form>
+      </section>
+
+      <section class="card" id="finalizar-panel" hidden>
+        <h2>Finalizar recorrido #<span id="fin-id"></span></h2>
+        <div id="fin-alert" class="alert" role="alert" aria-live="polite" hidden></div>
+        <form id="finalizar-form" novalidate>
+          <div class="form-group">
+            <label for="fin-calif">Calificación de seguridad (1 a 5)</label>
+            <input id="fin-calif" name="calificacion_seguridad" type="number" min="1" max="5" value="5" required />
+            <div class="field-error" data-error-for="calificacion_seguridad"></div>
+          </div>
+          <div class="form-group">
+            <label for="fin-comentario">Comentario final</label>
+            <textarea id="fin-comentario" name="comentario" rows="2"></textarea>
+            <div class="field-error" data-error-for="comentario"></div>
+          </div>
+          <div class="actions-row">
+            <button id="btn-confirmar-fin" type="submit" class="btn btn-primary">Confirmar finalización</button>
+            <button id="btn-cerrar-fin" type="button" class="btn btn-secondary">Cerrar</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <section class="card" style="margin-top: 1.5rem;">
+      <h2>Historial de recorridos</h2>
+      <p id="loading-recorridos" class="muted">Cargando...</p>
+      <div id="recorridos-list"></div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { api } from "./js/api.js";
+    import { estaAutenticado, obtenerMiPerfil } from "./js/auth.js";
+    import {
+      escapeHtml,
+      limpiarErroresFormulario,
+      manejarErrorApi,
+      mostrarAlerta,
+      ocultarAlerta,
+      renderNavbar,
+      setCargando,
+    } from "./js/ui.js";
+
+    renderNavbar("recorridos");
+
+    let miPerfil = null;
+    let finalizarId = null;
+
+    async function cargarRutasActivas() {
+      try {
+        const data = await api.get("/rutas/?activa=true", { auth: false });
+        const rutas = data.results ?? data;
+        const sel = document.getElementById("rec-ruta");
+        for (const r of rutas) {
+          const opt = document.createElement("option");
+          opt.value = r.id;
+          opt.textContent = `${r.nombre} (${r.origen} → ${r.destino})`;
+          sel.appendChild(opt);
+        }
+      } catch (err) {
+        manejarErrorApi(err, "global-alert");
+      }
+    }
+
+    async function cargarRecorridos() {
+      const listEl = document.getElementById("recorridos-list");
+      const loadingEl = document.getElementById("loading-recorridos");
+      loadingEl.hidden = false;
+      listEl.innerHTML = "";
+      ocultarAlerta("global-alert");
+
+      try {
+        const data = await api.get("/recorridos/", { auth: false });
+        const items = data.results ?? data;
+        if (items.length === 0) {
+          listEl.innerHTML = `<p class="muted">No hay recorridos registrados.</p>`;
+          return;
+        }
+
+        for (const rec of items) {
+          const card = document.createElement("article");
+          card.className = "card";
+          card.style.marginBottom = "0.75rem";
+          const esPropio = miPerfil && rec.perfil === miPerfil.id;
+          card.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong>${escapeHtml(rec.ruta_nombre)}</strong>
+              <span class="badge badge-${escapeHtml(rec.estado)}">${escapeHtml(rec.estado)}</span>
+            </div>
+            <p class="muted" style="margin:0.35rem 0;">
+              Usuario: ${escapeHtml(rec.perfil_nombre)} · Inicio: ${new Date(rec.fecha_inicio).toLocaleString("es-CL")}
+              ${rec.calificacion_seguridad ? ` · Calificación: ${rec.calificacion_seguridad}/5` : ""}
+            </p>
+            ${rec.comentario ? `<p>${escapeHtml(rec.comentario)}</p>` : ""}
+            <div class="actions-row">
+              ${
+                esPropio && rec.estado === "en_curso"
+                  ? `<button type="button" class="btn btn-primary btn-sm btn-finalizar">Finalizar</button>
+                     <button type="button" class="btn btn-secondary btn-sm btn-cancelar">Cancelar</button>`
+                  : ""
+              }
+              ${esPropio ? `<button type="button" class="btn btn-danger btn-sm btn-eliminar">Eliminar</button>` : ""}
+            </div>
+          `;
+          const btnFin = card.querySelector(".btn-finalizar");
+          if (btnFin) {
+            btnFin.addEventListener("click", () => {
+              finalizarId = rec.id;
+              document.getElementById("fin-id").textContent = rec.id;
+              document.getElementById("finalizar-panel").hidden = false;
+              ocultarAlerta("fin-alert");
+            });
+          }
+          const btnCan = card.querySelector(".btn-cancelar");
+          if (btnCan) {
+            btnCan.addEventListener("click", async () => {
+              try {
+                // PATCH envía solo los campos modificados (estado) sin reenviar el objeto completo como PUT.
+                await api.patch(`/recorridos/${rec.id}/`, { estado: "cancelado" });
+                cargarRecorridos();
+              } catch (err) {
+                manejarErrorApi(err, "global-alert");
+              }
+            });
+          }
+          const btnDel = card.querySelector(".btn-eliminar");
+          if (btnDel) {
+            btnDel.addEventListener("click", async () => {
+              if (!confirm("¿Eliminar este recorrido?")) return;
+              try {
+                await api.delete(`/recorridos/${rec.id}/`);
+                cargarRecorridos();
+              } catch (err) {
+                manejarErrorApi(err, "global-alert");
+              }
+            });
+          }
+          listEl.appendChild(card);
+        }
+      } catch (err) {
+        manejarErrorApi(err, "global-alert");
+      } finally {
+        loadingEl.hidden = true;
+      }
+    }
+
+    document.getElementById("recorrido-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      ocultarAlerta("rec-form-alert");
+      limpiarErroresFormulario(e.target);
+      const btn = document.getElementById("btn-iniciar");
+      setCargando(btn, true, "Iniciar recorrido", "Iniciando...");
+      try {
+        await api.post("/recorridos/", {
+          ruta: e.target.ruta.value ? Number(e.target.ruta.value) : "",
+          estado: "en_curso",
+          comentario: e.target.comentario.value.trim(),
+        });
+        e.target.reset();
+        mostrarAlerta("rec-form-alert", "Recorrido iniciado.", "success");
+        cargarRecorridos();
+      } catch (err) {
+        manejarErrorApi(err, "rec-form-alert", e.target);
+      } finally {
+        setCargando(btn, false, "Iniciar recorrido");
+      }
+    });
+
+    document.getElementById("finalizar-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!finalizarId) return;
+      ocultarAlerta("fin-alert");
+      limpiarErroresFormulario(e.target);
+      const btn = document.getElementById("btn-confirmar-fin");
+      setCargando(btn, true, "Confirmar finalización", "Guardando...");
+      try {
+        // PATCH actualiza únicamente estado, fecha_fin, calificacion_seguridad y comentario.
+        await api.patch(`/recorridos/${finalizarId}/`, {
+          estado: "finalizado",
+          fecha_fin: new Date().toISOString(),
+          calificacion_seguridad: Number(e.target.calificacion_seguridad.value),
+          comentario: e.target.comentario.value.trim(),
+        });
+        document.getElementById("finalizar-panel").hidden = true;
+        finalizarId = null;
+        mostrarAlerta("global-alert", "Recorrido finalizado correctamente.", "success");
+        cargarRecorridos();
+      } catch (err) {
+        manejarErrorApi(err, "fin-alert", e.target);
+      } finally {
+        setCargando(btn, false, "Confirmar finalización");
+      }
+    });
+
+    document.getElementById("btn-cerrar-fin").addEventListener("click", () => {
+      document.getElementById("finalizar-panel").hidden = true;
+    });
+
+    async function init() {
+      if (!estaAutenticado()) {
+        mostrarAlerta("global-alert", "Debes iniciar sesión para gestionar tus recorridos.", "info");
+      } else {
+        try {
+          miPerfil = await obtenerMiPerfil();
+        } catch {
+          miPerfil = null;
+        }
+      }
+      await cargarRutasActivas();
+      await cargarRecorridos();
+    }
+
+    init();
+  </script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+meta {
+  name: Crear punto sin token (negativo)
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/puntos-riesgo/
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "titulo": "Punto sin auth",
+    "descripcion": "Debe fallar con 401",
+    "latitud": "-39.815200",
+    "longitud": "-73.246100",
+    "horario_critico": "noche",
+    "tipo": 1,
+    "sector": 1
+  }
+}
+
+tests {
+  test("POST sin token devuelve 401", function () {
+    expect(res.getStatus()).to.equal(401);
+  });
+}

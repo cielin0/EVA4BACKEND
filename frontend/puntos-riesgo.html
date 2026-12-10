@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RutaSegura — Puntos de riesgo</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header id="main-navbar" class="navbar"></header>
+
+  <main class="container">
+    <div class="page-header">
+      <h1>Puntos de riesgo</h1>
+      <button id="btn-nuevo-punto" type="button" class="btn btn-primary">Nuevo punto</button>
+    </div>
+
+    <div id="global-alert" class="alert" role="alert" aria-live="polite" hidden></div>
+
+    <!-- Filtros -->
+    <section class="card" aria-labelledby="filtros-titulo">
+      <h2 id="filtros-titulo">Buscar y filtrar</h2>
+      <form id="filtros-form" class="filters-bar">
+        <div class="form-group">
+          <label for="f-search">Búsqueda</label>
+          <input id="f-search" name="search" type="search" placeholder="Título o descripción..." />
+        </div>
+        <div class="form-group">
+          <label for="f-estado">Estado</label>
+          <select id="f-estado" name="estado">
+            <option value="">Todos</option>
+            <option value="pendiente">Pendiente</option>
+            <option value="confirmado">Confirmado</option>
+            <option value="resuelto">Resuelto</option>
+            <option value="descartado">Descartado</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="f-tipo">Tipo de riesgo</label>
+          <select id="f-tipo" name="tipo">
+            <option value="">Todos</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="f-sector">Sector</label>
+          <select id="f-sector" name="sector">
+            <option value="">Todos</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="f-horario">Horario crítico</label>
+          <select id="f-horario" name="horario_critico">
+            <option value="">Todos</option>
+            <option value="dia">Día</option>
+            <option value="noche">Noche</option>
+            <option value="todo_el_dia">Todo el día</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <button type="submit" class="btn btn-primary">Filtrar</button>
+        </div>
+      </form>
+    </section>
+
+    <div class="split-grid" style="margin-top: 1.5rem;">
+      <!-- Listado -->
+      <section class="card" aria-labelledby="lista-titulo">
+        <h2 id="lista-titulo">Listado</h2>
+        <p id="loading-list" class="muted">Cargando...</p>
+        <div id="puntos-list"></div>
+        <div class="pagination">
+          <button id="btn-prev" type="button" class="btn btn-secondary btn-sm" disabled>Anterior</button>
+          <span id="page-info" class="muted"></span>
+          <button id="btn-next" type="button" class="btn btn-secondary btn-sm" disabled>Siguiente</button>
+        </div>
+      </section>
+
+      <!-- Formulario Crear / Editar -->
+      <section class="card" aria-labelledby="form-titulo">
+        <h2 id="form-titulo">Reportar punto de riesgo</h2>
+        <div id="form-alert" class="alert" role="alert" aria-live="polite" hidden></div>
+        <form id="punto-form" novalidate>
+          <div class="form-group">
+            <label for="p-titulo">Título</label>
+            <input id="p-titulo" name="titulo" type="text" required />
+            <div class="field-error" data-error-for="titulo"></div>
+          </div>
+          <div class="form-group">
+            <label for="p-descripcion">Descripción</label>
+            <textarea id="p-descripcion" name="descripcion" rows="3" required></textarea>
+            <div class="field-error" data-error-for="descripcion"></div>
+          </div>
+          <div class="form-group">
+            <label for="p-tipo">Tipo de riesgo</label>
+            <select id="p-tipo" name="tipo" required>
+              <option value="">Selecciona un tipo...</option>
+            </select>
+            <div class="field-error" data-error-for="tipo"></div>
+          </div>
+          <div class="form-group">
+            <label for="p-sector">Sector</label>
+            <select id="p-sector" name="sector" required>
+              <option value="">Selecciona un sector...</option>
+            </select>
+            <div class="field-error" data-error-for="sector"></div>
+          </div>
+          <div class="form-group">
+            <label for="p-horario">Horario crítico</label>
+            <select id="p-horario" name="horario_critico" required>
+              <option value="dia">Día</option>
+              <option value="noche">Noche</option>
+              <option value="todo_el_dia">Todo el día</option>
+            </select>
+            <div class="field-error" data-error-for="horario_critico"></div>
+          </div>
+          <div class="form-group">
+            <label for="p-latitud">Latitud</label>
+            <input id="p-latitud" name="latitud" type="number" step="0.000001" required />
+            <div class="field-error" data-error-for="latitud"></div>
+          </div>
+          <div class="form-group">
+            <label for="p-longitud">Longitud</label>
+            <input id="p-longitud" name="longitud" type="number" step="0.000001" required />
+            <div class="field-error" data-error-for="longitud"></div>
+          </div>
+          <p>
+            <button id="btn-geo" type="button" class="btn btn-secondary btn-sm">Usar mi ubicación</button>
+          </p>
+          <div id="estado-group" class="form-group" hidden>
+            <label for="p-estado">Estado</label>
+            <select id="p-estado" name="estado">
+              <option value="pendiente">Pendiente</option>
+              <option value="confirmado">Confirmado</option>
+              <option value="resuelto">Resuelto</option>
+              <option value="descartado">Descartado</option>
+            </select>
+            <div class="field-error" data-error-for="estado"></div>
+          </div>
+          <div class="actions-row">
+            <button id="btn-guardar-punto" type="submit" class="btn btn-primary">Guardar punto</button>
+            <button id="btn-cancelar-edicion" type="button" class="btn btn-secondary" hidden>Cancelar</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <!-- Detalle y Validaciones -->
+    <section id="detalle-section" class="card" style="margin-top: 1.5rem;" hidden>
+      <h2 id="detalle-titulo">Detalle del punto</h2>
+      <div id="detalle-alert" class="alert" role="alert" aria-live="polite" hidden></div>
+      <div id="detalle-contenido"></div>
+
+      <hr style="margin: 1.25rem 0; border: none; border-top: 1px solid var(--border);" />
+      <h3>Validaciones (<span id="validaciones-count">0</span>)</h3>
+      <div id="validaciones-list"></div>
+
+      <form id="validar-form" style="margin-top: 1rem;" novalidate>
+        <h4>Validar este punto</h4>
+        <div class="form-group">
+          <label for="v-confirma">¿Confirmas que este riesgo existe?</label>
+          <select id="v-confirma" name="confirma">
+            <option value="true">Sí, confirmo el riesgo</option>
+            <option value="false">No, no corresponde</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="v-comentario">Comentario</label>
+          <input id="v-comentario" name="comentario" type="text" maxlength="255" placeholder="Observación opcional..." />
+          <div class="field-error" data-error-for="comentario"></div>
+        </div>
+        <button id="btn-validar" type="submit" class="btn btn-primary btn-sm">Validar</button>
+      </form>
+    </section>
+  </main>
+
+  <script type="module">
+    import { api } from "./js/api.js";
+    import { estaAutenticado, obtenerMiPerfil } from "./js/auth.js";
+    import {
+      calcularCambios,
+      escapeHtml,
+      limpiarErroresFormulario,
+      manejarErrorApi,
+      mostrarAlerta,
+      ocultarAlerta,
+      renderNavbar,
+      setCargando,
+    } from "./js/ui.js";
+
+    renderNavbar("puntos");
+
+    let miPerfil = null;
+    let currentEndpoint = "/puntos-riesgo/";
+    let nextUrl = null;
+    let prevUrl = null;
+    let editingPunto = null;
+    let selectedPuntoId = null;
+
+    const form = document.getElementById("punto-form");
+    const estadoGroup = document.getElementById("estado-group");
+    const btnCancelar = document.getElementById("btn-cancelar-edicion");
+
+    async function cargarCatalogos() {
+      try {
+        const [tiposRes, sectoresRes] = await Promise.all([
+          api.get("/tipos-riesgo/?activo=true", { auth: false }),
+          api.get("/sectores/?activo=true", { auth: false }),
+        ]);
+        const tipos = tiposRes.results ?? tiposRes;
+        const sectores = sectoresRes.results ?? sectoresRes;
+
+        for (const id of ["f-tipo", "p-tipo"]) {
+          const sel = document.getElementById(id);
+          for (const t of tipos) {
+            const opt = document.createElement("option");
+            opt.value = t.id;
+            opt.textContent = `${t.nombre} (gravedad ${t.nivel_gravedad})`;
+            sel.appendChild(opt);
+          }
+        }
+        for (const id of ["f-sector", "p-sector"]) {
+          const sel = document.getElementById(id);
+          for (const s of sectores) {
+            const opt = document.createElement("option");
+            opt.value = s.id;
+            opt.textContent = `${s.nombre} (${s.comuna})`;
+            sel.appendChild(opt);
+          }
+        }
+      } catch (err) {
+        manejarErrorApi(err, "global-alert");
+      }
+    }
+
+    function toRelativeEndpoint(fullUrl) {
+      if (!fullUrl) return null;
+      const idx = fullUrl.indexOf("/api/");
+      return idx >= 0 ? fullUrl.slice(idx + 4) : fullUrl;
+    }
+
+    async function cargarPuntos(endpoint = currentEndpoint) {
+      currentEndpoint = endpoint;
+      const listEl = document.getElementById("puntos-list");
+      const loadingEl = document.getElementById("loading-list");
+      loadingEl.hidden = false;
+      listEl.innerHTML = "";
+      ocultarAlerta("global-alert");
+
+      try {
+        const data = await api.get(endpoint, { auth: false });
+        const items = data.results ?? [];
+        nextUrl = toRelativeEndpoint(data.next);
+        prevUrl = toRelativeEndpoint(data.previous);
+
+        document.getElementById("btn-prev").disabled = !prevUrl;
+        document.getElementById("btn-next").disabled = !nextUrl;
+        document.getElementById("page-info").textContent = `Total: ${data.count ?? items.length}`;
+
+        if (items.length === 0) {
+          listEl.innerHTML = `<p class="muted">No se encontraron puntos de riesgo.</p>`;
+          return;
+        }
+
+        for (const p of items) {
+          const card = document.createElement("article");
+          card.className = "card";
+          card.style.marginBottom = "0.75rem";
+          card.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
+              <strong>${escapeHtml(p.titulo)}</strong>
+              <span class="badge badge-${escapeHtml(p.estado)}">${escapeHtml(p.estado)}</span>
+            </div>
+            <p class="muted" style="margin:0.35rem 0;">
+              ${escapeHtml(p.tipo_nombre)} · ${escapeHtml(p.sector_nombre)} · Horario: ${escapeHtml(p.horario_critico)}
+            </p>
+            <div class="actions-row">
+              <button type="button" class="btn btn-secondary btn-sm btn-ver">Ver / Validar</button>
+              <button type="button" class="btn btn-secondary btn-sm btn-editar">Editar</button>
+              <button type="button" class="btn btn-danger btn-sm btn-eliminar">Eliminar</button>
+            </div>
+          `;
+          card.querySelector(".btn-ver").addEventListener("click", () => verDetalle(p.id));
+          card.querySelector(".btn-editar").addEventListener("click", () => cargarEnFormulario(p));
+          card.querySelector(".btn-eliminar").addEventListener("click", () => eliminarPunto(p.id));
+          listEl.appendChild(card);
+        }
+      } catch (err) {
+        manejarErrorApi(err, "global-alert");
+      } finally {
+        loadingEl.hidden = true;
+      }
+    }
+
+    async function verDetalle(id) {
+      selectedPuntoId = id;
+      const section = document.getElementById("detalle-section");
+      const cont = document.getElementById("detalle-contenido");
+      const valList = document.getElementById("validaciones-list");
+      section.hidden = false;
+      ocultarAlerta("detalle-alert");
+      cont.innerHTML = `<p class="muted">Cargando...</p>`;
+      valList.innerHTML = `<p class="muted">Cargando...</p>`;
+
+      try {
+        const [p, valsRes] = await Promise.all([
+          api.get(`/puntos-riesgo/${id}/`, { auth: false }),
+          api.get(`/validaciones/?punto=${id}`, { auth: false }),
+        ]);
+        const vals = valsRes.results ?? valsRes;
+        document.getElementById("detalle-titulo").textContent = p.titulo;
+        cont.innerHTML = `
+          <p>${escapeHtml(p.descripcion)}</p>
+          <p class="muted">
+            Estado: <span class="badge badge-${escapeHtml(p.estado)}">${escapeHtml(p.estado)}</span> ·
+            Tipo: ${escapeHtml(p.tipo_nombre)} · Sector: ${escapeHtml(p.sector_nombre)} ·
+            Coordenadas: ${escapeHtml(p.latitud)}, ${escapeHtml(p.longitud)} ·
+            Reportado por: ${escapeHtml(p.reportado_por_nombre)}
+          </p>
+        `;
+
+        document.getElementById("validaciones-count").textContent = valsRes.count ?? vals.length;
+        valList.innerHTML = "";
+        if (vals.length === 0) {
+          valList.innerHTML = `<p class="muted">Aún no hay validaciones para este punto.</p>`;
+        } else {
+          for (const v of vals) {
+            const row = document.createElement("div");
+            row.style.padding = "0.5rem 0";
+            row.style.borderBottom = "1px solid var(--border)";
+            const esPropia = miPerfil && v.perfil === miPerfil.id;
+            row.innerHTML = `
+              <strong>${escapeHtml(v.perfil_nombre)}</strong> —
+              ${v.confirma ? "Confirma" : "No confirma"}
+              ${v.comentario ? `: "${escapeHtml(v.comentario)}"` : ""}
+              ${esPropia ? `<button type="button" class="btn btn-danger btn-sm" style="margin-left:0.5rem;">Eliminar</button>` : ""}
+            `;
+            if (esPropia) {
+              row.querySelector("button").addEventListener("click", async () => {
+                if (!confirm("¿Eliminar tu validación?")) return;
+                try {
+                  await api.delete(`/validaciones/${v.id}/`);
+                  verDetalle(id);
+                } catch (err) {
+                  manejarErrorApi(err, "detalle-alert");
+                }
+              });
+            }
+            valList.appendChild(row);
+          }
+        }
+      } catch (err) {
+        manejarErrorApi(err, "detalle-alert");
+      }
+    }
+
+    function cargarEnFormulario(p) {
+      editingPunto = p;
+      document.getElementById("form-titulo").textContent = `Editar punto #${p.id}`;
+      form.titulo.value = p.titulo;
+      form.descripcion.value = p.descripcion;
+      form.tipo.value = p.tipo;
+      form.sector.value = p.sector;
+      form.horario_critico.value = p.horario_critico;
+      form.latitud.value = p.latitud;
+      form.longitud.value = p.longitud;
+      form.estado.value = p.estado;
+      estadoGroup.hidden = false;
+      btnCancelar.hidden = false;
+      ocultarAlerta("form-alert");
+      limpiarErroresFormulario(form);
+    }
+
+    function resetFormulario() {
+      editingPunto = null;
+      document.getElementById("form-titulo").textContent = "Reportar punto de riesgo";
+      form.reset();
+      estadoGroup.hidden = true;
+      btnCancelar.hidden = true;
+      ocultarAlerta("form-alert");
+      limpiarErroresFormulario(form);
+    }
+
+    async function eliminarPunto(id) {
+      if (!confirm("¿Seguro que deseas eliminar este punto de riesgo?")) return;
+      try {
+        await api.delete(`/puntos-riesgo/${id}/`);
+        mostrarAlerta("global-alert", "Punto eliminado correctamente.", "success");
+        if (selectedPuntoId === id) document.getElementById("detalle-section").hidden = true;
+        cargarPuntos();
+      } catch (err) {
+        manejarErrorApi(err, "global-alert");
+      }
+    }
+
+    document.getElementById("btn-nuevo-punto").addEventListener("click", resetFormulario);
+    btnCancelar.addEventListener("click", resetFormulario);
+
+    document.getElementById("btn-geo").addEventListener("click", () => {
+      if (!navigator.geolocation) {
+        mostrarAlerta("form-alert", "Tu navegador no soporta geolocalización.", "error");
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          form.latitud.value = pos.coords.latitude.toFixed(6);
+          form.longitud.value = pos.coords.longitude.toFixed(6);
+        },
+        () => mostrarAlerta("form-alert", "No se pudo obtener tu ubicación.", "error")
+      );
+    });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      ocultarAlerta("form-alert");
+      limpiarErroresFormulario(form);
+      const btn = document.getElementById("btn-guardar-punto");
+
+      const datos = {
+        titulo: form.titulo.value.trim(),
+        descripcion: form.descripcion.value.trim(),
+        tipo: form.tipo.value ? Number(form.tipo.value) : "",
+        sector: form.sector.value ? Number(form.sector.value) : "",
+        horario_critico: form.horario_critico.value,
+        latitud: form.latitud.value,
+        longitud: form.longitud.value,
+      };
+
+      setCargando(btn, true, "Guardar punto", "Guardando...");
+      try {
+        if (editingPunto) {
+          datos.estado = form.estado.value;
+          const cambios = calcularCambios(editingPunto, datos);
+          if (Object.keys(cambios).length === 0) {
+            mostrarAlerta("form-alert", "No hay cambios para guardar.", "info");
+            return;
+          }
+          await api.patch(`/puntos-riesgo/${editingPunto.id}/`, cambios);
+          mostrarAlerta("form-alert", "Punto actualizado correctamente.", "success");
+        } else {
+          // El estado inicial lo asigna la API ("pendiente"); no se envía al crear.
+          await api.post("/puntos-riesgo/", datos);
+          mostrarAlerta("form-alert", "Punto reportado correctamente.", "success");
+        }
+        resetFormulario();
+        cargarPuntos();
+      } catch (err) {
+        manejarErrorApi(err, "form-alert", form);
+      } finally {
+        setCargando(btn, false, "Guardar punto");
+      }
+    });
+
+    document.getElementById("validar-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!selectedPuntoId) return;
+      ocultarAlerta("detalle-alert");
+      const btn = document.getElementById("btn-validar");
+      setCargando(btn, true, "Validar", "Enviando...");
+      try {
+        await api.post("/validaciones/", {
+          punto: selectedPuntoId,
+          confirma: document.getElementById("v-confirma").value === "true",
+          comentario: document.getElementById("v-comentario").value.trim(),
+        });
+        document.getElementById("v-comentario").value = "";
+        mostrarAlerta("detalle-alert", "Validación registrada.", "success");
+        await verDetalle(selectedPuntoId);
+        await cargarPuntos();
+      } catch (err) {
+        manejarErrorApi(err, "detalle-alert", e.target);
+      } finally {
+        setCargando(btn, false, "Validar");
+      }
+    });
+
+    document.getElementById("filtros-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const params = new URLSearchParams();
+      for (const field of ["search", "estado", "tipo", "sector", "horario_critico"]) {
+        const val = e.target[field].value.trim();
+        if (val) params.set(field, val);
+      }
+      const qs = params.toString();
+      cargarPuntos(qs ? `/puntos-riesgo/?${qs}` : "/puntos-riesgo/");
+    });
+
+    document.getElementById("btn-prev").addEventListener("click", () => {
+      if (prevUrl) cargarPuntos(prevUrl);
+    });
+    document.getElementById("btn-next").addEventListener("click", () => {
+      if (nextUrl) cargarPuntos(nextUrl);
+    });
+
+    async function init() {
+      if (estaAutenticado()) {
+        try {
+          miPerfil = await obtenerMiPerfil();
+        } catch {
+          miPerfil = null;
+        }
+      }
+      await cargarCatalogos();
+      await cargarPuntos();
+    }
+
+    init();
+  </script>
+</body>
+</html>

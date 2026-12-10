@@ -1,0 +1,42 @@
+meta {
+  name: Crear validación
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/validaciones/
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{tokenNuevo}}
+}
+
+body:json {
+  {
+    "punto": 1,
+    "confirma": true,
+    "comentario": "Validación Bruno {{sufijo}}"
+  }
+}
+
+script:pre-request {
+  bru.setVar("sufijo", Date.now());
+}
+
+script:post-response {
+  const data = res.getBody();
+  if (data && data.id) {
+    bru.setEnvVar("validacionId", data.id);
+    bru.setVar("validacionId", data.id);
+  }
+}
+
+tests {
+  test("Crear validación devuelve 201 y trae id", function () {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody()).to.have.property("id");
+  });
+}
