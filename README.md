@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Ruta Segura
 
 ## 1. Problema de la comunidad y solución
@@ -120,3 +121,6 @@ Documentación detallada en `docs/`:
   cd coleccion\RutaSegura
   bru run -r --env Local
   ```
+=======
+# EVA4BACKEND
+>>>>>>> 9293450efc9f7fc4cbed8bd9515bf8b6eb4cabe3
