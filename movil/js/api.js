@@ -104,7 +104,11 @@ export async function request(endpoint, options = {}, { auth = true, retryOn401 
       return request(endpoint, options, { auth, retryOn401: false });
     }
     clearTokens();
-    sessionStorage.setItem("rutasegura_auth_notice", "Tu sesión expiró. Inicia sesión nuevamente.");
+    const method = (options.method || "GET").toUpperCase();
+    if (method === "GET") {
+      return request(endpoint, options, { auth: false, retryOn401: false });
+    }
+    sessionStorage.setItem("rutasegura_auth_notice", "Tu sesión venció, inicia sesión de nuevo");
     window.location.hash = "#/login";
     const errData = await parseJsonSafe(response);
     throw new ApiError(extractMessage(errData, 401), { status: 401, data: errData });

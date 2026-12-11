@@ -35,7 +35,6 @@ script:pre-request {
 script:post-response {
   const data = res.getBody();
   if (data && data.id) {
-    bru.setEnvVar("rutaId", data.id);
     bru.setVar("rutaId", data.id);
   }
 }

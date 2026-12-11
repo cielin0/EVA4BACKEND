@@ -1,4 +1,4 @@
-const CACHE_NAME = "rutasegura-pwa-v1";
+const CACHE_NAME = "rutasegura-pwa-v2";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
@@ -44,12 +44,23 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
 
-  // Nunca cachear peticiones a la API: deben ir siempre a la red
+  // Nunca cachear peticiones a la API ni métodos distintos de GET
   if (url.pathname.startsWith("/api/") || event.request.method !== "GET") {
     return;
   }
 
-  event.respondWith(
-    caches.match(event.request).then((cached) => cached || fetch(event.request))
-  );
+  // Estrategia red primero para estáticos del mismo origen
+  if (url.origin === self.location.origin) {
+    event.respondWith(
+      fetch(event.request)
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(event.request))
+    );
+  }
 });

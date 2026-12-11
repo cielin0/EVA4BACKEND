@@ -237,6 +237,13 @@
         `);
         marker.addTo(markersLayer);
       }
+
+      if (!sectorFiltro && filtrados.length > 0) {
+        const bounds = L.latLngBounds(
+          filtrados.map((p) => [Number(p.latitud), Number(p.longitud)])
+        );
+        map.fitBounds(bounds, { padding: [30, 30], maxZoom: 15 });
+      }
     }
 
     async function cargarDatosMapa() {
@@ -246,10 +253,10 @@
 
       try {
         const [sectores, tipos, rutas, puntos] = await Promise.all([
-          cargarTodasLasPaginas("/sectores/?activo=true"),
-          cargarTodasLasPaginas("/tipos-riesgo/?activo=true"),
-          cargarTodasLasPaginas("/rutas/"),
-          cargarTodasLasPaginas("/puntos-riesgo/"),
+          cargarTodasLasPaginas(api, "/sectores/?activo=true"),
+          cargarTodasLasPaginas(api, "/tipos-riesgo/?activo=true"),
+          cargarTodasLasPaginas(api, "/rutas/"),
+          cargarTodasLasPaginas(api, "/puntos-riesgo/"),
         ]);
 
         sectoresMap = new Map(sectores.map((s) => [s.id, s]));
@@ -289,6 +296,7 @@
 
         dibujarMarcadores();
       } catch (err) {
+        console.error(err);
         manejarErrorApi(err, "global-alert");
       } finally {
         loadingEl.hidden = true;
@@ -327,6 +335,7 @@
         infoEl.hidden = false;
         dibujarMarcadores();
       } catch (err) {
+        console.error(err);
         manejarErrorApi(err, "global-alert");
       }
     });
@@ -339,7 +348,9 @@
       if (clickMarker) map.removeLayer(clickMarker);
       clickMarker = L.marker([Number(lat), Number(lon)]).addTo(map);
       clickMarker.bindPopup(`Nuevo reporte: ${lat}, ${lon}`).openPopup();
-      document.getElementById("nuevo-punto-card").scrollIntoView({ behavior: "smooth" });
+      if (window.innerWidth < 900) {
+        document.getElementById("nuevo-punto-card").scrollIntoView({ behavior: "smooth" });
+      }
     });
 
     form.addEventListener("submit", async (e) => {

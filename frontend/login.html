@@ -107,7 +107,11 @@
 
     renderNavbar("login");
 
-    if (estaAutenticado()) {
+    const authNotice = sessionStorage.getItem("rutasegura_auth_notice");
+    if (authNotice) {
+      sessionStorage.removeItem("rutasegura_auth_notice");
+      mostrarAlerta("page-alert", authNotice, "error");
+    } else if (estaAutenticado()) {
       mostrarAlerta("page-alert", "Ya tienes una sesión activa.", "info");
     }
 

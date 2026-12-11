@@ -71,6 +71,11 @@ Abre en el teléfono (en la misma red Wi-Fi): `http://<IP_DE_TU_PC>:5501/`.
 ### 4.5. Colección de Bruno
 Abre la carpeta `coleccion/RutaSegura` desde **Bruno**, selecciona el entorno **`Local`** y ejecuta el Runner (o usa `bru run -r --env Local`).
 
+### 4.6. Inicio rápido en Windows (`iniciar_todo.bat` / `detener_todo.bat`)
+En la raíz del repositorio dispones de dos scripts para abrir o cerrar los tres servicios en ventanas separadas:
+- `iniciar_todo.bat`: verifica que MySQL esté escuchando en el puerto `3306` y levanta Backend (`8000`), Frontend Web (`5500`) y PWA Móvil (`5501`).
+- `detener_todo.bat`: detiene las tres ventanas iniciadas.
+
 ## 5. Usuarios de prueba (fixture)
 Todos los usuarios de prueba comparten la contraseña **`Prueba1234`**:
 

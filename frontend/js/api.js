@@ -124,6 +124,11 @@ export async function request(endpoint, options = {}, { auth = true, retryOn401 
       return request(endpoint, options, { auth, retryOn401: false });
     }
     clearTokens();
+    const method = (options.method || "GET").toUpperCase();
+    if (method === "GET") {
+      return request(endpoint, options, { auth: false, retryOn401: false });
+    }
+    sessionStorage.setItem("rutasegura_auth_notice", "Tu sesión venció, inicia sesión de nuevo");
     if (!window.location.pathname.endsWith("login.html")) {
       window.location.href = "login.html";
     }

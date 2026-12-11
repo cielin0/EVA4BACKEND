@@ -29,7 +29,6 @@ script:pre-request {
 script:post-response {
   const data = res.getBody();
   if (data && data.id) {
-    bru.setEnvVar("validacionId", data.id);
     bru.setVar("validacionId", data.id);
   }
 }

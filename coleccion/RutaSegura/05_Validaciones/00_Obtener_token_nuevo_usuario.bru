@@ -20,7 +20,6 @@ body:json {
 script:post-response {
   const data = res.getBody();
   if (data && data.access) {
-    bru.setEnvVar("tokenNuevo", data.access);
     bru.setVar("tokenNuevo", data.access);
   }
 }

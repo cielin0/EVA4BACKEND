@@ -146,7 +146,7 @@ CORS_ALLOWED_ORIGINS = [
 
 if DEBUG:
     CORS_ALLOWED_ORIGIN_REGEXES = [
-        r"^http://192\.168\.\d{1,3}\.\d{1,3}:(5500|5501)$",
+        r"^http://(192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2[0-9]|3[01])\.\d{1,3}\.\d{1,3}):(5500|5501)$",
     ]
 
 # DRF configuration

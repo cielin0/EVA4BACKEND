@@ -17,7 +17,6 @@ headers {
 script:post-response {
   const data = res.getBody();
   if (data && data.results && data.results.length > 0) {
-    bru.setEnvVar("perfilId", data.results[0].id);
     bru.setVar("perfilId", data.results[0].id);
   }
 }
